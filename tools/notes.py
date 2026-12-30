@@ -86,7 +86,7 @@ def load():
       out[k]=[p[1],w,t,p[-1]]
   return out,bad,warn
 def main():
-  cmd=sys.argv[1] if len(sys.argv)>1 else 'stats';out,bad,warn=load();order=list(G)+list(H)
+  cmd=sys.argv[1] if len(sys.argv)>1 else 'stats';out,bad,warn=load();order=[b for b in sh if b in G or b in H]  # по порядку, с Бытия
   if cmd=='next':
     left=int(sys.argv[2]) if len(sys.argv)>2 else 250
     for b in order:
