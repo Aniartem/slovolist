@@ -212,3 +212,32 @@ def oak(x,y,s,c='#3d6b41',trunk='#3b2619'):  # большой раскидист
   return g(x,y,s/100,P('M-14 0Q-5 -14 -9 -34L-34 -54L-28 -58L-6 -44L-4 -64H4L6 -42L30 -58L36 -53L9 -32Q5 -14 14 0Z',trunk)+''.join(O(a,b,r,k) for a,b,r,k in[(-46,-62,20,c),(-24,-74,24,c),(4,-82,26,c),(30,-72,23,c),(50,-60,18,c),(-32,-84,15,light(c,.12)),(6,-92,16,light(c,.12)),(34,-82,12,light(c,.12))]))
 def bucket_people_(x,y,s):return g(x,y,s/100,L('M0 0L34 -60','#6b4629',5)+P('M-14 8L4 -10L10 2L-6 16Z','#9aa0a8'))
 def soil(x,y,w,c):return P(f'M{x-w} {y}Q{x-w*.5} {y-w*.55} {x} {y-w*.5}Q{x+w*.6} {y-w*.45} {x+w} {y}Z',c)
+def christ(x,y,s,pose='stand',flip=0,op=1):  # Христос: светлая одежда, мягкий свет, без черт лица
+  return glow(x,y-s*.6,s*.95,'#fff3cf',.55)+person(x,y,s,'#f6efe0','#5b3b27',pose,flip,belt='#b5493c',op=op)
+def cross(x,y,s,c='#1a1016'):return P(f'M{F(x-s*.035)} {y}V{F(y-s)}H{F(x+s*.035)}V{y}Z',c)+P(f'M{F(x-s*.27)} {F(y-s*.76)}H{F(x+s*.27)}V{F(y-s*.69)}H{F(x-s*.27)}Z',c)
+def net(x,y,s,c='#d9c7a0'):
+  return g(x,y,s/100,P('M-50 0Q-30 -60 0 -70Q34 -58 52 0Q0 24 -50 0Z',c,'opacity=".25"')+L('M-50 0Q0 24 52 0M-44 -16Q0 8 47 -16M-36 -34Q0 -12 40 -34M-24 -52Q0 -38 27 -52M0 -70L-30 8M0 -70L-8 13M0 -70L14 12M0 -70L36 7M0 -70L-50 0M0 -70L52 0',c,1.800))
+def lamp(x,y,s,lit=1):  # глиняный светильник
+  return (glow(x+s*.5,y-s*.5,s*1.5,'#ffc766',.7) if lit else '')+g(x,y,s/100,P('M-46 -30Q-60 -44 -58 -22Q-56 -6 -38 -10Z','#8a4a2c')+P('M-44 -34Q0 -46 34 -36L62 -44Q66 -34 50 -22Q36 0 0 0T-44 -34Z','#b0633d')+E(0,-37,18,5,'#6d3820')+(P('M56 -46Q46 -64 60 -84Q72 -64 62 -46Z','#ffb13d')+P('M58 -48Q54 -58 60 -70Q66 -58 62 -48Z','#fff0b8') if lit else ''))
+def hen(x,y,s,c='#c98a4a'):
+  return g(x,y,s/100,P('M-60 0Q-74 -40 -40 -52Q-62 -70 -64 -86Q-34 -76 -14 -58Q14 -56 20 -84Q24 -100 40 -98Q54 -94 52 -78L62 -72L50 -68Q56 -30 40 0Z',c)+P('M-52 0Q-58 -34 -14 -42Q30 -40 34 0Z',light(c,.18))+P('M30 -98q2 -12 8 -4q6 -10 8 0q8 -4 5 8Z','#d8433a')+O(42,-84,2.800,'#1f140e')+''.join(O(a,-9,10,'#ffd86b')+O(a+7,-20,7,'#ffe08a')+P(f'M{a+13} -21l6 2l-6 2z','#e8863a')+O(a+9,-21,1.300,'#1f140e') for a in(-40,-14,12)))
+def grapes(x,y,s,c='#6d3a7a'):return g(x,y,s/60,L('M0 -60V-44','#4a3020',4)+P('M0 -48Q-26 -64 -34 -44Q-20 -34 0 -44Q20 -34 34 -46Q24 -64 0 -48Z','#5f8a45')+''.join(O(a,b,8,c if (a+b)%3 else light(c,.15)) for a,b in[(-14,-38),(0,-38),(14,-38),(-8,-26),(7,-26),(-1,-14),(-15,-27),(15,-27),(-8,-14),(6,-13),(0,-3)]))
+def vineyard(y,c='#4f7a3f',n=4,x0=0,x1=W,gr='#6d3a7a'):
+  o=''
+  for r in range(n):
+    yy=y+r*22;k=.6+r*.18;x=x0+R(-10,10)
+    while x<x1:o+=L(f'M{F(x)} {yy}v{F(-34*k)}','#4a3020',3)+bush(x,yy-26*k,30*k,mix(c,'#000000',.12*(n-r)/n))+(grapes(x+4,yy-4,17*k,gr) if R(0,1)>.45 else '');x+=52*k
+  return o
+def tomb(x,y,w,h,c='#8d8078',open_=1):  # гробница с круглым камнем
+  o=P(f'M{x-w} {y}Q{x-w*.9} {y-h*.8} {x-w*.3} {y-h}Q{x+w*.5} {y-h*1.05} {x+w*.9} {y-h*.5}L{x+w} {y}Z',c)+P(f'M{x-w} {y}Q{x-w*.9} {y-h*.8} {x-w*.3} {y-h}Q{x-w*.6} {y-h*.5} {x-w*.55} {y}Z',light(c,.12))
+  o+=(glow(x,y-h*.28,h*.8,'#fff0b8',.9) if open_ else '')+P(f'M{x-h*.24} {y}V{y-h*.36}A{h*.24} {h*.24} 0 0 1 {x+h*.24} {y-h*.36}V{y}Z','#fff3cc' if open_ else '#1b1418')
+  sx=x+(h*.56 if open_ else 0);return o+O(sx,y-h*.3,h*.31,dark(c,.18))+O(sx,y-h*.3,h*.22,dark(c,.08))
+def table(x,y,w,c='#7a4e2c',cloth='#efe3cc'):
+  return B(x-w/2,y-34,w,9,c)+P(f'M{x-w*.46} {y-36}H{x+w*.46}L{x+w*.44} {y-14}Q{x} {y-8} {x-w*.44} {y-14}Z',cloth)+B(x-w*.42,y-20,7,20,dark(c,.2))+B(x+w*.42-7,y-20,7,20,dark(c,.2))
+def bread(x,y,s,c='#d9a35e'):return E(x,y,s*.5,s*.24,c)+L(f'M{F(x-s*.2)} {F(y-s*.1)}l{F(s*.1)} {F(s*.14)}M{F(x)} {F(y-s*.14)}l{F(s*.1)} {F(s*.16)}',light(c,.4),1.600)
+def cup(x,y,s,c='#d9b45a'):return g(x,y,s/60,P('M-18 -60H18Q18 -34 4 -30V-8H14V0H-14V-8H-4V-30Q-18 -34 -18 -60Z',c)+E(0,-60,18,4,'#7a1f33'))
+def key(x,y,s,c='#f0c75a',rot=0):return g(x,y,s/100,f'<circle cx="0" cy="-80" r="15" fill="none" stroke="{c}" stroke-width="8"/>'+L('M0 -64V-6M0 -8H18M0 -24H14',c,8),0,rot)
+def gate(x,y,w,h,c='#b08a60',inside='#ffe3a6'):  # городские ворота
+  return B(x-w/2,y-h,w,h,c)+''.join(B(x-w/2+i*w/6,y-h-12,w/9,13,c) for i in range(6))+B(x-w/2-22,y-h*1.2,34,h*1.2,dark(c,.12))+B(x+w/2-12,y-h*1.2,34,h*1.2,dark(c,.12))+P(f'M{x-w*.24} {y}V{y-h*.42}A{w*.24} {w*.24} 0 0 1 {x+w*.24} {y-h*.42}V{y}Z',inside)
+def branch(x,y,s,rot=0,c='#5f9150'):return g(x,y,s/100,L('M0 0Q4 -50 0 -100',c,4)+''.join(L(f'M{0} {-20-i*14}q{d*18} -4 {d*26} -20',c,4) for i in range(6) for d in(-1,1)),0,rot)
+def lily(x,y,s,c='#fdf6ee'):return g(x,y,s/100,L('M0 0Q4 -40 0 -74','#4a7a40',4)+P('M0 -20Q-24 -30 -26 -52Q-8 -44 0 -20Z','#5a8f4c')+P('M0 -70Q-26 -76 -26 -100Q-12 -96 -6 -88Q-4 -102 0 -108Q4 -102 6 -88Q12 -96 26 -100Q26 -76 0 -70Z',c)+L('M0 -80V-96','#e8b04a',3))

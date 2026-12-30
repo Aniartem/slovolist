@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """art.py build [--sheet файл.html]  собрать pics/*.svg и pics.js из tools/art/*.py
-art.py next [N]  следующие главы без картинки с коротким смыслом"""
+art.py next [N] [ВЗ|НЗ]  следующие главы без картинки с коротким смыслом"""
 import sys,os,re,glob,json,random,hashlib
 D=os.path.dirname(os.path.abspath(__file__));R=os.path.dirname(D);sys.path.insert(0,D);sys.dont_write_bytecode=True
 import artkit as K, notes as N
@@ -19,10 +19,10 @@ def load():
 if __name__=='__main__':
   o=load();cmd=sys.argv[1] if len(sys.argv)>1 else 'build'
   if cmd=='next':
-    left=int(sys.argv[2]) if len(sys.argv)>2 else 30;have=N.chap()[3];done={k[:2] for k in o}
+    left=int(sys.argv[2]) if len(sys.argv)>2 else 30;have=N.chap()[3];part=sys.argv[3].upper() if len(sys.argv)>3 else '';done={k[:2] for k in o}
     for i,b in enumerate(N.sh):
       for c in range(1,len(N.bible(b))+1):
-        if (i,c) in done:continue
+        if (i,c) in done or part=='ВЗ' and i>=51 or part=='НЗ' and i<51:continue
         if left<=0:sys.exit()
         a=have.get(f'{i}-{c}');print(f'{b} {c} (файл tools/art/{i}-*.py):',a[0] if a else 'пояснения нет, прочитай data/%d.json, глава %d'%(i,c));left-=1
     sys.exit()
