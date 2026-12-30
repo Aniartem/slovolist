@@ -65,6 +65,11 @@ def load():
       l=l.rstrip('\n');at=f'{os.path.basename(f)}:{n}'
       if l.startswith('#'):b,c=l[2:].split();c=int(c);continue
       if not l.strip():continue
+      if l[0]=='+':
+        p=l[1:].split('|');k=(b,c,int(p[0]))
+        if len(p)!=2 or not p[1].strip() or k not in out or len(out[k])!=4:bad.append(f'{at} строка + должна идти сразу после своего стиха, полей 2')
+        else:out[k].append(p[1])
+        continue
       p=l.split('|');k=(b,c,int(p[0]));need=4 if b in G else 5
       if len(p)!=need or not all(x.strip() for x in p):bad.append(f'{at} нужно полей: {need}');continue
       if not 1<=k[2]<=len(bible(b)[c-1]):bad.append(f'{at} нет такого стиха');continue

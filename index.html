@@ -345,16 +345,16 @@ async function run(){const me=A,x=me.x;A.ctl?.abort();const ctl=me.ctl=new Abort
 const FIRST='Разбор стиха';
 const keep=(x,t)=>{AC[key(x)]=t;const k=Object.keys(AC);if(k.length>60)delete AC[k[0]];LS.set('ai2',AC)};
 const chap=x=>CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div>`:'';
-const NT={},noteOf=x=>{const n=NT[x.b]?.[x.c+'-'+x.v];return n&&`## Простыми словами\n${n[0]}`+(n[1]?`\n## Слово в оригинале\n${n[1]} (${n[2]}): ${n[3]}.`:'')+(CHAP[x.b+'-'+x.c]?`\n## О чём эта глава\n${CHAP[x.b+'-'+x.c][0]}\n## К себе\n${CHAP[x.b+'-'+x.c][1]}`:'')};
+const NT={},ctxOf=x=>{const n=NT[x.b]?.[x.c+'-'+x.v];return n?.[4]?`\n## Из истории и традиций Израиля\n${n[4]}`:''},noteOf=x=>{const n=NT[x.b]?.[x.c+'-'+x.v];return n&&`## Простыми словами\n${n[0]}`+(n[1]?`\n## Слово в оригинале\n${n[1]} (${n[2]}): ${n[3]}.`:'')+ctxOf(x)+(CHAP[x.b+'-'+x.c]?`\n## О чём эта глава\n${CHAP[x.b+'-'+x.c][0]}\n## К себе\n${CHAP[x.b+'-'+x.c][1]}`:'')};
 async function sheet(study){const x=F.items[F.i];if(!x)return;
- if(study&&!STUDY[key(x)]&&NOTED.includes(x.b)&&!NT[x.b]){try{const r=await fetch(`notes/${x.b}.json`);if(r.ok)NT[x.b]=await r.json()}catch{}if(F.items[F.i]!=x||$('ai').open)return}
+ if(study&&NOTED.includes(x.b)&&!NT[x.b]){try{const r=await fetch(`notes/${x.b}.json`);if(r.ok)NT[x.b]=await r.json()}catch{}if(F.items[F.i]!=x||$('ai').open)return}
  if(!A.x||key(A.x)!=key(x)){A.ctl?.abort();A={x,log:[],ctl:null}}
  $('ai').showModal();
  if(study&&noai&&!STUDY[key(x)]&&!noteOf(x)){
   const d=k=>{const[,c,v]=k.split('-').map(Number);return Math.abs(c-x.c)*1000+Math.abs(v-x.v)},near=Object.keys(STUDY).filter(k=>k.startsWith(x.b+'-')).sort((a,b)=>d(a)-d(b)).slice(0,3);
   $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+(CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div><div class="sec"><h3>К себе</h3>${block(CHAP[x.b+'-'+x.c][1])}</div><p class="warn">Это пояснение ко всей главе, отдельного разбора стиха пока нет.</p>`:'<p>Разбор этого стиха ещё не готов. Мы добавляем их постепенно.</p>')+(near.length?`<div class="sec"><h3>В этой книге уже разобраны</h3>${near.map(k=>{const[b,c,v]=k.split('-').map(Number);return `<button class="xr" data-go="${k}" data-t="${k}"><b>${esc(ref({b,c,v}))}</b><span></span></button>`}).join('')}</div>`:'')+'<button class="main" data-tab="topics" style="margin-top:20px">Все темы с разборами</button>';
   verses($('aib'))}
- else if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const got=STUDY[key(x)]||AC[key(x)]||noteOf(x);if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
+ else if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const own=STUDY[key(x)]||AC[key(x)],got=own?own+ctxOf(x):noteOf(x);if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
  $('aib').scrollTop=0;if(!study)$('aq').focus()}
 $('study').onclick=()=>sheet(true);$('ask').onclick=()=>sheet(false);
 $('ai').addEventListener('close',()=>{A.ctl?.abort();if($('ag').disabled){if(A.log.at(-1)?.ai!=null)A.log.pop();if(A.log.at(-1)?.me)A.log.pop()}$('ag').disabled=false});
