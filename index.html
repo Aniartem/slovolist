@@ -216,7 +216,7 @@ function show(i){if(i==F.i||!F.items[i])return;const old=F.i;F.i=i;
  if(F.src.t=='seq'){S.pos={b:x.b,c:x.c,v:x.v};ch=true;if(x.v==BOOKS[x.b][4][x.c-1]&&!S.read[x.b+'-'+x.c]){S.read[x.b+'-'+x.c]=1;toast(`Глава прочитана: ${name(x.b)} ${x.c}`)}}
  if(ch)save();if(i>0&&!$('hint').hidden){$('hint').hidden=true;LS.set('seen',1)}
  acts();more()}
-function acts(){const x=F.items[F.i];if(!x)return;$('like').setAttribute('aria-pressed',!!L[key(x)]);$('study').hidden=noai&&!STUDY[key(x)];
+function acts(){const x=F.items[F.i];if(!x)return;$('like').setAttribute('aria-pressed',!!L[key(x)]);
  const q=F.src.t=='seq',n=q?BOOKS[x.b][4][x.c-1]:F.items.length;
  $('prog').firstChild.style.width=(F.src.t=='mix'?100:(q?x.v:F.i+1)/n*100)+'%';$('prog').style.visibility=F.src.t=='mix'?'hidden':'';
  $('m-mix').setAttribute('aria-pressed',F.src.t=='mix');$('m-seq').setAttribute('aria-pressed',q);
@@ -264,7 +264,7 @@ $('nav').innerHTML=Object.entries(ICON).map(([k,[n,d]])=>`<button data-tab="${k}
 function go(t){tab=t;for(const k in ICON){$(k).hidden=k!=t;const b=document.querySelector(`[data-tab=${k}]`);k==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
  document.body.classList.toggle('dark',t=='lenta');draw();if(t=='lenta'&&F.i>=0)feed.scrollTop=F.i*feed.clientHeight}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.tab)go(d.tab);
+ if(d.tab){$('ai').close();go(d.tab)}
  else if('x'in d)b.closest('dialog').close();
  else if(d.go){const[B,c,v]=d.go.split('-').map(Number);$('ai').close();open({t:'seq',b:B,c},{b:B,c,v})}
  else if(d.topic){const t=TOPICS[d.topic];open({t:'list',name:t[0],items:t[2].map(([b,c,v,t])=>({b,c,v,t}))})}
@@ -339,7 +339,11 @@ async function run(){const me=A,x=me.x;A.ctl?.abort();const ctl=me.ctl=new Abort
 const FIRST='Разбор стиха';
 function sheet(study){const x=F.items[F.i];if(!x)return;if(!A.x||key(A.x)!=key(x)){A.ctl?.abort();A={x,log:[],ctl:null}}
  $('ai').showModal();
- if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const got=STUDY[key(x)]||AC[key(x)];if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
+ if(study&&noai&&!STUDY[key(x)]){
+  const d=k=>{const[,c,v]=k.split('-').map(Number);return Math.abs(c-x.c)*1000+Math.abs(v-x.v)},near=Object.keys(STUDY).filter(k=>k.startsWith(x.b+'-')).sort((a,b)=>d(a)-d(b)).slice(0,3);
+  $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote><p>Разбор этого стиха ещё не готов. Мы добавляем их постепенно.</p>`+(near.length?`<div class="sec"><h3>В этой книге уже разобраны</h3>${near.map(k=>{const[b,c,v]=k.split('-').map(Number);return `<button class="xr" data-go="${k}" data-t="${k}"><b>${esc(ref({b,c,v}))}</b><span></span></button>`}).join('')}</div>`:'')+'<button class="main" data-tab="topics" style="margin-top:20px">Все темы с разборами</button>';
+  verses($('aib'))}
+ else if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const got=STUDY[key(x)]||AC[key(x)];if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
  $('aib').scrollTop=0;if(!study)$('aq').focus()}
 $('study').onclick=()=>sheet(true);$('ask').onclick=()=>sheet(false);
 $('ai').addEventListener('close',()=>{A.ctl?.abort();if($('ag').disabled){if(A.log.at(-1)?.ai!=null)A.log.pop();if(A.log.at(-1)?.me)A.log.pop()}$('ag').disabled=false});
