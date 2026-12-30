@@ -204,3 +204,11 @@ def basket(x,y,s,c='#a87a45',fill=None):return g(x,y,s/60,(''.join(O(a,b,9,fill)
 def scroll(x,y,s):return g(x,y,s/100,B(-60,-80,120,70,'#f1e2bd')+L('M-44 -64H40M-44 -52H44M-44 -40H30M-44 -28H42','#8a6b43',3)+''.join(B(a-6,-90,12,90,'#7a4e2c','rx="5"') for a in(-62,62)))
 def crown(x,y,s,c='#f3c64f'):return g(x,y,s/60,P('M-40 0L-46 -42L-22 -20L0 -56L22 -20L46 -42L40 0Z',c)+B(-40,-6,80,10,dark(c,.2))+O(0,-58,5,'#e0584a')+O(-46,-44,4,'#5aa7d6')+O(46,-44,4,'#5aa7d6'))
 def sword(x,y,s,rot=0,c='#e8edf5'):return g(x,y,s/100,P('M-5 -22L-4 -92L0 -100L4 -92L5 -22Z',c)+B(-16,-24,32,5,'#c99a3a')+B(-3,-20,6,20,'#6b3f22'),0,rot)
+def cave(x,y,w,h,c='#7a6a62'):  # скала со входом
+  return P(f'M{x-w} {y}Q{x-w*.95} {y-h*.7} {x-w*.45} {y-h*.9}Q{x} {y-h*1.12} {x+w*.5} {y-h*.82}Q{x+w*.96} {y-h*.6} {x+w} {y}Z',c)+P(f'M{x-w} {y}Q{x-w*.95} {y-h*.7} {x-w*.45} {y-h*.9}Q{x-w*.6} {y-h*.4} {x-w*.55} {y}Z',light(c,.12))+P(f'M{x-w*.3} {y}Q{x-w*.32} {y-h*.55} {x} {y-h*.58}Q{x+w*.32} {y-h*.55} {x+w*.3} {y}Z','#150e14')
+def pot(x,y,s,c='#4a342c'):  # котёл над огнём
+  return fire_(x,y,s*.55)+g(x,y,s/100,L('M-44 0L-4 -104M44 0L4 -104','#3a2418',5)+L('M0 -100V-74','#2a1a12',3)+P('M-30 -74H30Q34 -36 0 -34Q-34 -36 -30 -74Z',c)+E(0,-74,31,7,'#a8432c'))
+def oak(x,y,s,c='#3d6b41',trunk='#3b2619'):  # большой раскидистый дуб
+  return g(x,y,s/100,P('M-14 0Q-5 -14 -9 -34L-34 -54L-28 -58L-6 -44L-4 -64H4L6 -42L30 -58L36 -53L9 -32Q5 -14 14 0Z',trunk)+''.join(O(a,b,r,k) for a,b,r,k in[(-46,-62,20,c),(-24,-74,24,c),(4,-82,26,c),(30,-72,23,c),(50,-60,18,c),(-32,-84,15,light(c,.12)),(6,-92,16,light(c,.12)),(34,-82,12,light(c,.12))]))
+def bucket_people_(x,y,s):return g(x,y,s/100,L('M0 0L34 -60','#6b4629',5)+P('M-14 8L4 -10L10 2L-6 16Z','#9aa0a8'))
+def soil(x,y,w,c):return P(f'M{x-w} {y}Q{x-w*.5} {y-w*.55} {x} {y-w*.5}Q{x+w*.6} {y-w*.45} {x+w} {y}Z',c)
