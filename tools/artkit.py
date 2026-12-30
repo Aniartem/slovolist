@@ -241,3 +241,14 @@ def gate(x,y,w,h,c='#b08a60',inside='#ffe3a6'):  # городские ворот
   return B(x-w/2,y-h,w,h,c)+''.join(B(x-w/2+i*w/6,y-h-12,w/9,13,c) for i in range(6))+B(x-w/2-22,y-h*1.2,34,h*1.2,dark(c,.12))+B(x+w/2-12,y-h*1.2,34,h*1.2,dark(c,.12))+P(f'M{x-w*.24} {y}V{y-h*.42}A{w*.24} {w*.24} 0 0 1 {x+w*.24} {y-h*.42}V{y}Z',inside)
 def branch(x,y,s,rot=0,c='#5f9150'):return g(x,y,s/100,L('M0 0Q4 -50 0 -100',c,4)+''.join(L(f'M{0} {-20-i*14}q{d*18} -4 {d*26} -20',c,4) for i in range(6) for d in(-1,1)),0,rot)
 def lily(x,y,s,c='#fdf6ee'):return g(x,y,s/100,L('M0 0Q4 -40 0 -74','#4a7a40',4)+P('M0 -20Q-24 -30 -26 -52Q-8 -44 0 -20Z','#5a8f4c')+P('M0 -70Q-26 -76 -26 -100Q-12 -96 -6 -88Q-4 -102 0 -108Q4 -102 6 -88Q12 -96 26 -100Q26 -76 0 -70Z',c)+L('M0 -80V-96','#e8b04a',3))
+def harp(x,y,s,c='#c9983f'):  # арфа, гусли
+  return g(x,y,s/100,L('M-18 0Q-34 -50 -14 -96',c,8)+L('M-14 -96Q4 -72 22 -84T40 -74',c,7)+L('M-18 0Q20 -14 40 -74',dark(c,.2),9)+L(''.join(f'M{-14+i*9} {-84+(i%2)*2+i*2}L{-12+i*8.5:.0f} {-8-i*i*2.1:.0f}' for i in range(5)),'#fff2cc',1.6))
+def anvil(x,y,s):return g(x,y,s/60,P('M-24 0L-18 -22H18L24 0Z','#5a3a26')+P('M-14 -22L-8 -34H-20L-20 -48H24Q40 -48 48 -44Q38 -32 16 -34H10L14 -22Z','#4a4f5c')+P('M-20 -48H24Q40 -48 48 -44L40 -42H-20Z','#8b92a2'))
+def hammer(x,y,s,rot=0):return g(x,y,s/100,L('M0 0V-84','#6b4629',8)+B(-24,-100,48,24,'#7a808e','rx="3"'),0,rot)
+def axe(x,y,s,rot=0):  # топор, лезвие влево
+  return g(x,y,s/100,L('M0 0Q4 -50 0 -96','#7a4e2c',7)+P('M6 -94H-10Q-26 -98 -38 -108Q-46 -82 -36 -58Q-24 -70 -10 -72H6Z','#aab2c0')+P('M-38 -108Q-46 -82 -36 -58L-31 -62Q-38 -82 -32 -104Z','#eef2f8'),0,rot)
+def chest(x,y,s,c='#8a5a30',fill='#ffd86b'):  # ларец с дарами
+  return g(x,y,s/60,glow(0,-36,46,fill,.5)+P('M-28 -30L-34 -54H22L28 -30Z',dark(c,.35))+''.join(O(a,-31,6,fill) for a in(-18,-7,4,15))+B(-28,-30,56,30,c)+B(-28,-20,56,5,'#d9b45a')+B(-4,-24,9,12,'#f0cf70'))
+def shepherd_staff(x,y,s,rot=0,c='#8a5f3a'):return g(x,y,s/100,L('M0 0V-84Q0 -100 12 -100T22 -86',c,5),0,rot)
+def beam(x0,x1,y0,x2,x3,y1,c='#fff6d8',op=.35):  # столб света, вверху растворяется
+  i=uid();return f'<defs><linearGradient id="{i}" x2="0" y2="1"><stop offset="0" stop-color="{c}" stop-opacity="0"/><stop offset=".55" stop-color="{c}" stop-opacity="{op}"/><stop offset="1" stop-color="{c}" stop-opacity="{op*.6:.2f}"/></linearGradient></defs>'+P(f'M{x0} {y0}H{x1}L{x3} {y1}H{x2}Z',f'url(#{i})')
