@@ -166,7 +166,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;
 
 /* ---------- Сохранение: на устройстве и в профиле ---------- */
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem('svitok.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('svitok.'+k,JSON.stringify(v))}catch{}}};
-let S=Object.assign({days:[],read:{},plans:{},pos:null,at:0},LS.get('state',{})),L=LS.get('likes',{}),Q=LS.get('queue',{}),cloud=null,dirty=false,timer;
+let S=Object.assign({days:[],read:{},plans:{},marks:{},pos:null,at:0},LS.get('state',{})),L=LS.get('likes',{}),Q=LS.get('queue',{}),cloud=null,dirty=false,timer;
 const local=()=>{LS.set('state',S);LS.set('likes',L);LS.set('queue',Q)};
 let chain=Promise.resolve();
 const flush=()=>{if(!cloud)return;chain=chain.then(async()=>{
@@ -179,11 +179,14 @@ const setLike=(x,on)=>{const k=key(x);if(on)L[k]=Q[k]={b:x.b,c:x.c,v:x.v,t:x.t,a
   const id=await user.id();if(!id)return;const path='data/users/'+id;
   const off=db.collection(path).onSnapshot(s=>{if(s.metadata?.fromCache||cloud)return;
    cloud={doc:n=>db.doc(path+'/'+n)};const r={};
-   s.docs.forEach(d=>{const x=d.data();if(d.id=='state'){S={...S,...((x.at||0)>(S.at||0)&&x.pos?{pos:x.pos}:{}),days:[...new Set([...(x.days||[]),...S.days])].sort().slice(-400),read:{...x.read,...S.read},plans:{...x.plans,...S.plans}}}else if(d.id.startsWith('like-'))r[d.id.slice(5)]={...x}});
+   s.docs.forEach(d=>{const x=d.data();if(d.id=='state'){S={...S,...((x.at||0)>(S.at||0)&&x.pos?{pos:x.pos}:{}),days:[...new Set([...(x.days||[]),...S.days])].sort().slice(-400),read:{...x.read,...S.read},plans:{...x.plans,...S.plans},marks:(x.at||0)>(S.at||0)?{...S.marks,...x.marks}:{...x.marks,...S.marks}}}else if(d.id.startsWith('like-'))r[d.id.slice(5)]={...x}});
    for(const k in Q)if(Q[k])r[k]=Q[k];else delete r[k];
    L=r;dirty=true;local();flush();acts();draw();setTimeout(()=>off?.(),0)},()=>{});
  }catch{}})();
 const streak=()=>{const d=new Set(S.days);let n=0,i=d.has(iso())?0:1;while(d.has(iso(back(i++))))n++;return n};
+
+// Место чтения: общее (S.pos) и своё в каждой недочитанной главе (S.marks)
+const mark=(b,c,v)=>{const k=b+'-'+c;if(v>1&&!S.read[k])S.marks[k]=v;else delete S.marks[k]};
 
 /* ---------- Лента ---------- */
 const feed=$('feed');let noai=false,F={src:null,items:[],i:-1},tab='lenta',busy=false,gen=0;
@@ -198,14 +201,20 @@ async function open(src,at){
  if(g!=gen||!items.length)return;
  F={src,items,i:-1};go('lenta');feed.innerHTML=items.map(()=>'<section class="slide"></section>').join('');
  const i=at?Math.max(0,items.findIndex(x=>key(x)==key(at))):0;feed.scrollTop=i*feed.clientHeight;show(i)}
-let W=null;
+let W=null,w0=0;
 async function whole(b,c,v){let vs;try{vs=await chapter(b,c)}catch{return toast('Не удалось загрузить главу. Проверьте интернет.')}
  const n=BOOKS[b][4].length,ab=CHAP[b+'-'+c],w=$('wb'),way=(k,t)=>`<button class="main" data-ch="${b}-${k}-0">${t}</button>`;W=b+'-'+c;
  $('wt').textContent=ref({b,c,v:1}).replace(/:1$/,'');
  w.innerHTML=(ab?`<div class="sec"><h3>О чём эта глава</h3><p>${esc(ab[0])}</p></div>`:'')+vs.map(x=>`<button class="vs${x.v==v?' now':''}" data-go="${key(x)}"><b>${x.v}</b>${esc(x.t)}</button>`).join('')+`<div class="ways">${c>1?way(c-1,'Глава '+(c-1)):'<span></span>'}${c<n?way(c+1,'Глава '+(c+1)):''}</div>`;
  if(!$('whole').open)$('whole').showModal();
- const now=w.querySelector('.now');w.scrollTop=now?now.offsetTop-w.offsetTop-w.clientHeight/3:0}
-$('wb').onscroll=()=>{const w=$('wb');if(W&&w.scrollTop>40&&w.scrollHeight-w.scrollTop-w.clientHeight<60&&!S.read[W]){S.read[W]=1;save()}};
+ const now=w.querySelector('.now');w.scrollTop=now?now.offsetTop-w.offsetTop-w.clientHeight/3:0;w0=w.scrollTop}
+$('wb').onscroll=()=>{const w=$('wb');if(!W)return;const[b,c]=W.split('-').map(Number),end=w.scrollTop>40&&w.scrollHeight-w.scrollTop-w.clientHeight<60;let ch=false;
+ if(end&&!S.read[W]){S.read[W]=1;ch=true}
+ if(Math.abs(w.scrollTop-w0)>40){w0=-1e6;const l=[...w.querySelectorAll('.vs')],i=l.findIndex(x=>x.offsetTop-w.offsetTop>=w.scrollTop-8),v=end||i<0?l.length:i+1;
+  if(S.marks[W]!=v){mark(b,c,v);if(F.src?.t=='seq'&&(S.pos?.b!=b||S.pos.c!=c||S.pos.v!=v)){S.pos={b,c,v};ch=true}else if(S.marks[W]==v)ch=true}}
+ if(ch)save()};
+// закрыли главу: лента продолжает с того же места
+$('whole').addEventListener('close',()=>{const x=F.items[F.i],p=S.pos;if(W&&F.src?.t=='seq'&&tab=='lenta'&&x&&p&&key(x)!=key(p))open({t:'seq',b:p.b,c:p.c},p);W=null});
 async function more(){
  if(busy||F.i<F.items.length-4)return;busy=true;const g=gen;
  try{let add=[];const l=F.items.at(-1);
@@ -223,7 +232,7 @@ function show(i){if(i==F.i||!F.items[i])return;const old=F.i;F.i=i;
  feed.children[old]?.classList.remove('on');feed.children[i].classList.add('on');
  const x=F.items[i];let ch=false;
  if(!S.days.includes(iso())){S.days.push(iso());ch=true}
- if(F.src.t=='seq'){S.pos={b:x.b,c:x.c,v:x.v};ch=true;if(x.v==BOOKS[x.b][4][x.c-1]&&!S.read[x.b+'-'+x.c]){S.read[x.b+'-'+x.c]=1;toast(`Глава прочитана: ${name(x.b)} ${x.c}`)}}
+ if(F.src.t=='seq'){S.pos={b:x.b,c:x.c,v:x.v};ch=true;if(x.v==BOOKS[x.b][4][x.c-1]&&!S.read[x.b+'-'+x.c]){S.read[x.b+'-'+x.c]=1;toast(`Глава прочитана: ${name(x.b)} ${x.c}`)}mark(x.b,x.c,x.v)}
  if(ch)save();if(i>0&&!$('hint').hidden){$('hint').hidden=true;LS.set('seen',1)}
  acts();more()}
 function acts(){const x=F.items[F.i];if(!x)return;$('like').setAttribute('aria-pressed',!!L[key(x)]);
@@ -247,6 +256,8 @@ const range=f=>BOOKS.flatMap((B,b)=>f(B,b)?B[4].map((_,c)=>[b,c+1]):[]).filter((
 const PLANS=[['luke','Евангелие от Луки','Глава в день, от Рождества до Вознесения',24,range(B=>B[1]=='Лк')],['prov','Притчи за месяц','Глава мудрости каждый день',31,range(B=>B[1]=='Притч')],['ps','Псалом в день','Вся Псалтирь за 150 дней',150,range(B=>B[1]=='Пс')],['nt','Новый Завет за 90 дней','Примерно три главы в день',90,range(B=>B[2])],['all','Вся Библия за год','Три-четыре главы в день',365,range(B=>!B[3])]];
 const slice=(p,d)=>p[4].slice(Math.round(d*p[4].length/p[3]),Math.round((d+1)*p[4].length/p[3]));
 const pday=p=>{let d=0;while(d<p[3]&&slice(p,d).every(x=>S.read[x.join('-')]))d++;return d};
+// где продолжить план: первая непрочитанная глава дня и стих, на котором остановились
+const pnext=p=>{const[b,c]=slice(p,pday(p)).find(x=>!S.read[x.join('-')]),q=S.pos;return{b,c,v:S.marks[b+'-'+c]||(q&&q.b==b&&q.c==c?q.v:1)}};
 const chs=a=>a.length>1&&a[0][0]==a.at(-1)[0]?`${name(a[0][0])} ${a[0][1]}–${a.at(-1)[1]}`:a.length>1?`${name(a[0][0])} ${a[0][1]} – ${name(a.at(-1)[0])} ${a.at(-1)[1]}`:`${name(a[0][0])} ${a[0][1]}`;
 
 /* ---------- Страницы ---------- */
@@ -258,7 +269,7 @@ function draw(){
   <div class="week">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((w,i)=>`<div class="${i<=wd&&S.days.includes(iso(back(wd-i)))?'y':''} ${i==wd?'now':''}"><i></i>${w}</div>`).join('')}</div>
   <button class="day" id="vd"><span class="pic" style="position:absolute"></span><span>Стих дня</span><span class="v">${esc(x.t)}</span><span>${esc(ref(x))}</span></button>
   ${p?`<div class="rows"><div class="row"><div><b>Продолжить чтение</b><small>${esc(ref(p))}</small></div><button class="main" id="cont">Читать</button></div></div>`:''}
-  <h2>Планы чтения</h2><div class="rows">${PLANS.map((q,i)=>{const on=S.plans[q[0]],k=on?pday(q):0,end=on&&k>=q[3];return `<div class="row"><div><b>${q[1]}</b><small>${end?'План пройден':on?`День ${k+1} из ${q[3]}: ${esc(chs(slice(q,k)))}`:q[2]}</small>${on?`<div class="meter"><i style="width:${k/q[3]*100}%"></i></div>`:''}</div><button class="main" data-plan="${i}">${end?'Заново':on?'Читать':'Начать'}</button></div>`}).join('')}</div>`;
+  <h2>Планы чтения</h2><div class="rows">${PLANS.map((q,i)=>{const on=S.plans[q[0]],k=on?pday(q):0,end=on&&k>=q[3],m=on&&!end&&pnext(q);return `<div class="row"><div><b>${q[1]}</b><small>${end?'План пройден':on?`День ${k+1} из ${q[3]}: ${esc(chs(slice(q,k)))}`:q[2]}</small>${m&&m.v>1?`<small>Вы остановились: ${esc(ref(m))}</small>`:''}${on?`<div class="meter"><i style="width:${k/q[3]*100}%"></i></div>`:''}</div><button class="main" data-plan="${i}">${end?'Заново':on?'Читать':'Начать'}</button></div>`}).join('')}</div>`;
   paint($('vd').firstChild,kindOf(x),x.c*31+x.v)}
  if(tab=='topics'&&(!$('tops').firstChild||$('tops').dataset.w!=innerWidth)){$('tops').dataset.w=innerWidth;$('tops').innerHTML=TOPICS.map((t,i)=>`<button data-topic="${i}"><span class="pic" style="position:absolute"></span><span>${t[0]}</span></button>`).join('');[...$('tops').children].forEach((b,i)=>{b.firstChild.innerHTML=scene(TOPICS[i][1],i*77+5,430)})}
  if(tab=='mine'){const l=Object.values(L).sort((a,b)=>b.at-a.at),r=Object.keys(S.read).length;
@@ -277,10 +288,10 @@ function go(t){tab=t;for(const k in ICON){$(k).hidden=k!=t;const b=document.quer
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tab){$('ai').close();go(d.tab)}
  else if('x'in d)b.closest('dialog').close();
- else if(d.go){const[B,c,v]=d.go.split('-').map(Number);$('ai').close();$('whole').close();open({t:'seq',b:B,c},{b:B,c,v})}
+ else if(d.go){const[B,c,v]=d.go.split('-').map(Number);$('ai').close();W=null;$('whole').close();open({t:'seq',b:B,c},{b:B,c,v})}
  else if(d.ch){const[B,c,v]=d.ch.split('-').map(Number);whole(B,c,v)}
  else if(d.topic){const t=TOPICS[d.topic];open({t:'list',name:t[0],items:t[2].map(([b,c,v,t])=>({b,c,v,t}))})}
- else if(d.plan){const p=PLANS[d.plan];if(pday(p)>=p[3])for(const x of p[4])delete S.read[x.join('-')];S.plans[p[0]]??=iso();save();const x=slice(p,pday(p)).find(x=>!S.read[x.join('-')]);open({t:'seq',b:x[0],c:x[1]})}
+ else if(d.plan){const p=PLANS[d.plan];if(pday(p)>=p[3])for(const x of p[4]){delete S.read[x.join('-')];delete S.marks[x.join('-')]}S.plans[p[0]]??=iso();save();const x=pnext(p);open({t:'seq',b:x.b,c:x.c},x)}
  else if(b.id=='shr'){const u=location.href.split('#')[0];try{navigator.share?await navigator.share({title:'Словолист',url:u}):(await navigator.clipboard.writeText(u),toast('Ссылка скопирована'))}catch(e){if(e.name!='AbortError')toast(u)}}
  else if(b.id=='vd')open({t:'mix'},today());else if(b.id=='cont')cont();
  else if(b.id=='sl')open({t:'list',name:'Сохранённое',items:Object.values(L).sort((a,b)=>b.at-a.at)});
