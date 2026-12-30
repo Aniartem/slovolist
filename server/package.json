@@ -1,0 +1,9 @@
+{
+  "name": "slovolist-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.100.0" },
+  "cloudflare": { "bindings": { "ANTHROPIC_API_KEY": { "description": "Ключ Claude из console.anthropic.com, начинается с sk-ant-" }, "DAILY_USD": { "description": "Сколько долларов в день можно тратить на нейросеть. Можно не менять." } } }
+}

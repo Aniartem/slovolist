@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "slovolist-ai",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "Store" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store"] }],
+  "observability": { "enabled": true },
+  "vars": {
+    "SITE": "https://aniartem.github.io/slovolist",
+    "ORIGINS": "https://aniartem.github.io,https://slovolist.app,https://www.slovolist.app",
+    "API_URL": "https://api.anthropic.com",
+    "MODEL": "claude-sonnet-5-6",
+    "IN_USD": "2",
+    "OUT_USD": "10",
+    "DAILY_USD": "1",
+    "STUDY_PER_DAY": "40",
+    "ASK_PER_DAY": "20",
+    "FEEL_PER_DAY": "10"
+  }
+}

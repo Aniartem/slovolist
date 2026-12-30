@@ -257,6 +257,7 @@ function draw(){
   ${l.length?`<div class="rows">${l.map(x=>row(x)).join('')}</div>`:'<p class="soft">Здесь появятся стихи, которые вам понравились. Коснитесь стиха дважды или нажмите на сердце.</p>'}
   <button class="main" id="shr">Поделиться «Словолистом»</button>
   <p class="soft">Чтобы «Словолист» открывался как приложение, выберите в меню браузера «На экран Домой».</p>
+  <p class="soft"><a href="privacy.html" style="color:inherit">Что происходит с вашими данными</a></p>
   <p class="warn">Текст: Синодальный перевод, 66 общих для всех христиан книг и ещё 12 текстов, которые входят не во все Библии. В квадратных скобках стоят слова, добавленные по греческому тексту. Пояснения написала нейросеть Claude. Она может ошибаться, поэтому важное обсудите в своей церкви или сверьте с толкованиями.</p>`}
 }
 const ICON={lenta:['Лента','M5 3h14v18H5zM9 8h6M9 12h6'],today:['Сегодня','M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 1.500v2M12 20.500v2M1.500 12h2M20.500 12h2M4.600 4.600L6 6M18 18l1.400 1.400M4.600 19.400L6 18M18 6l1.400-1.400'],topics:['Темы','M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21'],mine:['Моё','M6 3h12v18l-6-4.500L6 21z']};
@@ -298,9 +299,12 @@ let sg=0;$('sf').onsubmit=async e=>{e.preventDefault();$('q').blur();const q=$('
 $('q').oninput=()=>{if(!$('q').value){sg++;$('found').innerHTML=''}};
 
 /* ---------- Нейросеть ---------- */
-const aiP=use('sample'),abbr=BOOKS.map(b=>b[1]).join(', ');
+// API: адрес сервера из папки server/. Пустая строка выключает живую нейросеть, остаются готовые пояснения.
+const post=async(p,d,signal)=>{let r;try{r=await fetch(API+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d),signal})}catch(e){throw e.name=='AbortError'?e:{code:'offline'}}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:j.error};return j};
+const API='',aiP=API?fetch(API+'/status',{signal:AbortSignal.timeout(9000)}).then(r=>r.json()).then(d=>d.ready&&d.region?{srv:post}:null).catch(()=>null):use(),abbr=BOOKS.map(b=>b[1]).join(', ');
 const getAI=()=>Promise.race([aiP,new Promise(r=>setTimeout(r,20000,null))]);
-const aiErr=e=>({not_granted:'Нейросеть не получила разрешения. Нажмите ещё раз и разрешите доступ.',rate_limited:'Лимит запросов исчерпан. Попробуйте позже.'}[e?.code]||'Нейросеть не ответила. Попробуйте ещё раз.');
+const aiErr=e=>({not_granted:'Нейросеть не получила разрешения. Нажмите ещё раз и разрешите доступ.',rate_limited:'Сейчас слишком много запросов. Попробуйте через минуту.',limit_user:'На сегодня ваши запросы к нейросети закончились. Завтра можно продолжить.',limit_day:'На сегодня нейросеть исчерпала общий лимит сайта. Завтра она снова ответит.',region:'В вашей стране нейросеть недоступна. Готовые пояснения и вся Библия работают.',refused:'На этот вопрос нейросеть не ответила. Попробуйте спросить иначе.',offline:'Нет связи с нейросетью. Проверьте интернет.'}[e?.code]||'Нейросеть не ответила. Попробуйте ещё раз.');
 const NOAI='У этого стиха пока нет готового разбора. Разборы есть у всех стихов из раздела «Темы».';
 aiP.then(x=>{if(!x){noai=true;document.body.classList.add('noai');acts()}});
 const RULES=`Ты помогаешь обычным людям понимать Библию. Пиши по-русски, тепло и просто, короткими фразами, без проповеднического нажима. Текст Синодального перевода, нумерация псалмов и стихов синодальная. Опирайся на то, что известно из текста и библеистики. Тебя читают православные, католики, протестанты и армянские христиане, а также те, кто только присматривается к вере. Начинай с того, что объединяет всех христиан. Не говори от имени одной церкви, не называй одно понимание единственно верным и не спорь ни с какой традицией. Если церкви или учёные понимают стих по-разному, коротко и уважительно назови основные понимания и не выбирай победителя; если расхождений нет, не упоминай их. Не выдумывай цитат отцов Церкви и исторических подробностей; если не уверен, так и скажи. Не используй звёздочки и markdown, кроме указанных заголовков.`;
@@ -311,7 +315,7 @@ function sections(t){return t.split(/^#+\s*/m).filter(s=>s.trim()).map((s,i)=>{c
  return `<div class="sec">${h?`<h3>${esc(h)}</h3>`:''}${block(body)}</div>`}).join('')}
 async function verses(root){for(const b of root.querySelectorAll('[data-t]')){const[B,c,v]=b.dataset.t.split('-').map(Number);try{const x=await get(B,c,v);x?b.querySelector('span').textContent=x.t:b.remove()}catch{}}}
 function drawAI(live){const x=A.x,near=$('aib').scrollHeight-$('aib').scrollTop-$('aib').clientHeight<90;
- $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+A.log.map(m=>m.me?`<p class="me">${esc(m.me)}</p>`:m.err?`<div class="sec"><p>${esc(m.err)}</p><button class="main" id="again" style="margin-top:10px">Повторить</button></div>`:sections(m.ai)).join('')+(live&&!A.log.at(-1)?.ai?'<p class="soft" style="margin-top:20px">Читаю стих и думаю над ответом…</p>':'')+(!live&&A.log.length?'<p class="warn">Пояснение написала нейросеть, она может ошибаться. Стихи в разделе «Рядом по смыслу» взяты из самой Библии.</p>':'');
+ $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+A.log.map(m=>m.me?`<p class="me">${esc(m.me)}</p>`:m.err?`<div class="sec"><p>${esc(m.err)}</p><button class="main" id="again" style="margin-top:10px">Повторить</button></div>${A.log.length==2?chap(x):''}`:sections(m.ai)).join('')+(live&&!A.log.at(-1)?.ai?'<p class="soft" style="margin-top:20px">Читаю стих и думаю над ответом…</p>':'')+(!live&&A.log.length?'<p class="warn">Пояснение написала нейросеть, она может ошибаться. Стихи в разделе «Рядом по смыслу» взяты из самой Библии.</p>':'');
  if($('again'))$('again').onclick=()=>{A.log.pop();run()};
  $('ag').disabled=!!live;$('chips').hidden=!!live;if(!live)verses($('aib'));else if(near&&A.log.length>2)$('aib').scrollTop=1e6}
 const FULL=`Разбери стих. Ответь строго этими разделами, каждый заголовок с новой строки:
@@ -327,16 +331,20 @@ const FULL=`Разбери стих. Ответь строго этими раз
 (один честный вопрос или маленький шаг на сегодня)`;
 async function run(){const me=A,x=me.x;A.ctl?.abort();const ctl=me.ctl=new AbortController();drawAI(true);
  const ok=()=>A==me&&!ctl.signal.aborted;
- try{const s=await getAI();if(!ok())return;if(!s){me.log.push({err:NOAI});return drawAI()}
+ try{const s=await getAI();if(!ok())return;if(!s){if(me.log.length==1&&me.log[0].me==FIRST){noai=true;me.log=[];return sheet(true)}me.log.push({err:NOAI});return drawAI()}
+  if(s.srv){const q=me.log.at(-1).me,first=q==FIRST,h=[];me.log.forEach((m,i)=>{if(m.ai&&me.log[i-1]?.me)h.push({q:me.log[i-1].me,a:m.ai.slice(0,3000)})});
+   const d=await s.srv(first?'/study':'/ask',{b:x.b,c:x.c,v:x.v,...(first?{}:{q,h:h.slice(-3)})},ctl.signal);if(!ok())return;me.log.push({ai:d.text});if(first)keep(x,d.text);return drawAI()}
   const ch=(await book(x.b))[x.c-1],a=Math.max(0,x.v-6),ctx=ch.slice(a,x.v+5).map((t,i)=>`${a+i+1}. ${t}`).join('\n');
   const msgs=[];let u=`${RULES}\n\nСтих: ${ref(x)}\n«${x.t}»\n\nСоседние стихи главы:\n${ctx}\n\n`;
   for(const m of me.log){if(m.me)u+=m.me==FIRST?FULL:`Вопрос читателя: ${m.me}\nОтветь на него в 2-6 фразах, без заголовков.`;else if(m.ai){msgs.push({role:'user',content:u},{role:'assistant',content:m.ai});u=''}}
   msgs.push({role:'user',content:u});
   const m={ai:''};me.log.push(m);
   const r=await s(msgs,{signal:ctl.signal,onText:({text})=>{if(ok()&&!/^Thinking/.test(text)){m.ai=text;drawAI(true)}}});
-  if(!ok())return;m.ai=r.text;if(me.log.length==2&&me.log[0].me==FIRST&&!r.truncated){AC[key(x)]=r.text;const k=Object.keys(AC);if(k.length>60)delete AC[k[0]];LS.set('ai2',AC)}drawAI()}
+  if(!ok())return;m.ai=r.text;if(me.log.length==2&&me.log[0].me==FIRST&&!r.truncated)keep(x,r.text);drawAI()}
  catch(e){if(!ok())return;if(me.log.at(-1)&&!me.log.at(-1).me)me.log.pop();me.log.push({err:aiErr(e)});drawAI()}}
 const FIRST='Разбор стиха';
+const keep=(x,t)=>{AC[key(x)]=t;const k=Object.keys(AC);if(k.length>60)delete AC[k[0]];LS.set('ai2',AC)};
+const chap=x=>CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div>`:'';
 function sheet(study){const x=F.items[F.i];if(!x)return;if(!A.x||key(A.x)!=key(x)){A.ctl?.abort();A={x,log:[],ctl:null}}
  $('ai').showModal();
  if(study&&noai&&!STUDY[key(x)]){
@@ -347,12 +355,13 @@ function sheet(study){const x=F.items[F.i];if(!x)return;if(!A.x||key(A.x)!=key(x
  $('aib').scrollTop=0;if(!study)$('aq').focus()}
 $('study').onclick=()=>sheet(true);$('ask').onclick=()=>sheet(false);
 $('ai').addEventListener('close',()=>{A.ctl?.abort();if($('ag').disabled){if(A.log.at(-1)?.ai!=null)A.log.pop();if(A.log.at(-1)?.me)A.log.pop()}$('ag').disabled=false});
-const put=q=>{if(!q||$('ag').disabled)return;if(A.log.at(-1)?.err)A.log.splice(-2);A.log.push({me:q});$('aq').value='';run();$('aib').scrollTop=1e6};
+const agree=()=>{if(LS.get('ok',0))return true;if(!confirm('Ваш текст получит нейросеть Claude (компания Anthropic), чтобы ответить. Мы его не сохраняем. Не пишите фамилии, телефоны и адреса. Отправить?'))return false;LS.set('ok',1);return true};
+const put=q=>{if(!q||$('ag').disabled||!agree())return;if(A.log.at(-1)?.err)A.log.splice(-2);A.log.push({me:q});$('aq').value='';run();$('aib').scrollTop=1e6};
 $('af').onsubmit=e=>{e.preventDefault();put($('aq').value.trim())};
 $('chips').innerHTML=['Объясни ещё проще','Кто и кому это говорит?','Как это понимают разные церкви?','Как это применить сегодня?','Объясни ребёнку'].map(t=>`<button>${t}</button>`).join('');$('chips').onclick=e=>{if(e.target.tagName=='BUTTON')put(e.target.textContent)};
-let picked=[];$('ff').onsubmit=async e=>{e.preventDefault();const q=$('feel').value.trim(),b=e.target.querySelector('.main'),o=$('fr');if(!q||b.disabled)return;b.disabled=true;o.hidden=false;o.textContent='Подбираю стихи…';
+let picked=[];$('ff').onsubmit=async e=>{e.preventDefault();const q=$('feel').value.trim(),b=e.target.querySelector('.main'),o=$('fr');if(!q||b.disabled||!agree())return;b.disabled=true;o.hidden=false;o.textContent='Подбираю стихи…';
  try{const s=await getAI();if(!s){o.textContent=NOAI;return}
-  const r=await s.json(`${RULES}\n\nЧеловек пишет: «${q}»\n\nПодбери 6 стихов, которые действительно к месту: поддержка, а не упрёк. Верни только JSON: {"note":"1-2 тёплые фразы человеку","refs":["Пс 33:19"]}. Сокращения книг только из списка: ${abbr}. Если из слов видно, что человеку грозит опасность или он думает о смерти, в note прямо и бережно попроси его сейчас же позвонить в экстренную службу (112) или близкому человеку и не оставаться одному.`,{cache:false});
+  const r=s.srv?await s.srv('/feel',{q}):await s.json(`${RULES}\n\nЧеловек пишет: «${q}»\n\nПодбери 6 стихов, которые действительно к месту: поддержка, а не упрёк. Верни только JSON: {"note":"1-2 тёплые фразы человеку","refs":["Пс 33:19"]}. Сокращения книг только из списка: ${abbr}. Если из слов видно, что человеку грозит опасность или он думает о смерти, в note прямо и бережно попроси его сейчас же позвонить в экстренную службу (112) или близкому человеку и не оставаться одному.`,{cache:false});
   picked=[];for(const t of Array.isArray(r?.refs)?r.refs:[]){const f=parseRef(String(t).replace(/[-–]\d+$/,'')),x=f&&await get(f.b,f.c,f.v);if(x)picked.push(x)}
   if(!picked.length)throw 0;
   o.innerHTML=`<p>${esc(r.note||'')}</p><div class="rows" style="margin:12px 0">${picked.map(x=>`<p><span class="q">${esc(x.t)}</span><br>${esc(ref(x))}</p>`).join('')}</div><button type="button" class="main" id="fl">Листать эти стихи</button>`}
