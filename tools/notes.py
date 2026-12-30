@@ -53,7 +53,7 @@ def tr(w):  # русская запись греческого слова с у�
     o+=s
   a=o.find('\u0301');o=o[:a+1]+o[a+1:].replace('\u0301','')
   return o if len(re.findall('[аеиоуэюя]',o))>1 else o.replace('\u0301','')
-BK={}
+BK={};ABOUT={}
 def bible(b):
   if b not in BK:BK[b]=json.load(open(f'{R}/data/{sh.index(b)}.json'))
   return BK[b]
@@ -65,11 +65,26 @@ def load():
       l=l.rstrip('\n');at=f'{os.path.basename(f)}:{n}'
       if l.startswith('#'):b,c=l[2:].split();c=int(c);continue
       if not l.strip():continue
-      if l[0]=='+':
-        p=l[1:].split('|');k=(b,c,int(p[0]))
-        if len(p)!=2 or not p[1].strip() or k not in out or len(out[k])!=4:bad.append(f'{at} строка + должна идти сразу после своего стиха, полей 2')
-        else:out[k].append(p[1])
+      if l[0]=='*':
+        p=l.split('|')
+        if len(p)!=3 or not p[1].strip() or not p[2].strip():bad.append(f'{at} строка о главе: *|о чём глава|вопрос к себе')
+        else:ABOUT[b,c]=p[1:]
         continue
+      if l[0] in '+~=':
+        p=l[1:].split('|');k=(b,c,int(p[0]));n=dict(zip('+~=',(4,5,6)))[l[0]]
+        if len(p)!=2 or not p[1].strip() or k not in out:bad.append(f'{at} строка {l[0]} идёт после своего стиха, полей 2');continue
+        x=out[k];x+=['']*(n+1-len(x));t=p[1].strip()
+        if x[n]:bad.append(f'{at} повтор строки {l[0]} у {k}')
+        if n==6:
+          q=[z.strip() for z in t.split(';') if z.strip()]
+          for z in q:
+            m=re.match(r'(\S+) (\d+):(\d+) — .+',z)
+            if not m or m[1] not in sh:bad.append(f'{at} ссылка «{z}»: нужен вид «Рим 8:28 — чем связан», сокращения как в BOOKS');continue
+            B=bible(m[1]);C,V=int(m[2]),int(m[3])
+            if not(1<=C<=len(B) and 1<=V<=len(B[C-1])):bad.append(f'{at} нет стиха {z}')
+            elif (m[1],C,V)==k:bad.append(f'{at} ссылка на самого себя')
+          t='\n'.join(q)
+        x[n]=t;continue
       p=l.split('|');k=(b,c,int(p[0]));need=4 if b in G else 5
       if len(p)!=need or not all(x.strip() for x in p):bad.append(f'{at} нужно полей: {need}');continue
       if not 1<=k[2]<=len(bible(b)[c-1]):bad.append(f'{at} нет такого стиха');continue
@@ -90,32 +105,44 @@ def load():
       else:w,t=p[2],p[3]
       out[k]=[p[1],w,t,p[-1]]
   return out,bad,warn
+def chap():  # пояснения к главам из chapters.js
+  t=open(R+'/chapters.js').read();i=t.index('const CHAP={')+11;j=t.index('\n};',i)
+  return t,i,j,json.loads(t[i:j]+'}')
 def main():
   cmd=sys.argv[1] if len(sys.argv)>1 else 'stats';out,bad,warn=load();order=[b for b in sh if b in G or b in H]  # по порядку, с Бытия
   if cmd=='next':
     left=int(sys.argv[2]) if len(sys.argv)>2 else 250
+    have=chap()[3]
     for b in order:
       for c,ch in enumerate(bible(b),1):
         if b=='Пс' and c==151:continue
-        miss=[v for v in range(1,len(ch)+1) if (b,c,v) not in out]
-        if not miss:continue
+        R1=range(1,len(ch)+1);miss=[v for v in R1 if (b,c,v) not in out];add=[v for v in R1 if (b,c,v) in out and len(out[b,c,v])<7]
+        ab=(b,c) not in ABOUT and f'{sh.index(b)}-{c}' not in have
+        if not miss and not add and not ab:continue
         if left<=0:return
-        print(f'# {b} {c}   (файл tools/src/{sh.index(b)}-*.txt)')
+        print(f'# {b} {c}   (файл tools/src/{sh.index(b)}-*.txt)'+('   НУЖНА СТРОКА * О ГЛАВЕ' if ab else ''))
+        if add:print('ДОПОЛНИТЬ строками ~ и = (толкование уже есть, не переписывать):')
+        for v in add:print(f'{v}. {ch[v-1]}')
+        if add and miss:print('НАПИСАТЬ ЦЕЛИКОМ:')
         for v in miss:print(f'{v}. {ch[v-1]}\n   = {" ".join(words(b,c,v)[0])}')
-        left-=len(miss)
+        left-=len(miss)+len(add)/2
     return
   for x in warn:print('ВНИМАНИЕ',x)
   for x in bad:print('ОШИБКА',x)
   for b,c in sorted({k[:2] for k in out}):
     miss=[v for v in range(1,len(bible(b)[c-1])+1) if (b,c,v) not in out]
     if miss:print('НЕ ХВАТАЕТ',b,c,miss);bad.append('')
-  total=sum(len(ch) for b in order for ch in bible(b));print(f'Толкований: {len(out)}, ошибок: {len(bad)}, всего в плане: {total}')
+  total=sum(len(ch) for b in order for ch in bible(b));full=sum(len(x)>6 for x in out.values());print(f'Толкований: {len(out)}, из них полных: {full}, ошибок: {len(bad)}, всего в плане: {total}')
   if cmd!='build':return
   if bad:sys.exit('Не собрано: сначала исправьте ошибки')
   D={}
   for (b,c,v),x in out.items():D.setdefault(sh.index(b),{})[f'{c}-{v}']=x
   os.makedirs(R+'/notes',exist_ok=True)
   for i,d in D.items():json.dump(d,open(f'{R}/notes/{i}.json','w'),ensure_ascii=False,separators=(',',':'))
+  if ABOUT:
+    t,i,j,o=chap();o.update({f'{sh.index(b)}-{c}':x for (b,c),x in ABOUT.items()})
+    o=dict(sorted(o.items(),key=lambda z:[int(y) for y in z[0].split('-')]))
+    open(R+'/chapters.js','w').write(t[:i]+'{\n'+',\n'.join(json.dumps(k)+':'+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in o.items())+t[j:])
   p=R+'/chapters.js';s=open(p).read();s,n=re.subn(r'const NOTED=\[[^\]]*\]','const NOTED='+json.dumps(sorted(D)),s);assert n==1;open(p,'w').write(s)
   p=R+'/sw.js';s=open(p).read();old=re.search(r'svitok-(\d+)',s)[0];new='svitok-%d'%(int(old[7:])+1)
   open(p,'w').write(s.replace(old,new));p=R+'/README.md';s=open(p).read();open(p,'w').write(s.replace(old,new));print('Собрано, кэш',new)
