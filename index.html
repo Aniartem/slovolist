@@ -104,7 +104,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(680px,
 <dialog id="pick" aria-labelledby="pt"><div class="dh"><button id="pb" aria-label="Назад">‹</button><h2 id="pt"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="pk"></div></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script src="index.js"></script><script src="studies.js"></script>
+<script src="index.js"></script><script src="studies.js"></script><script src="chapters.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -341,7 +341,7 @@ function sheet(study){const x=F.items[F.i];if(!x)return;if(!A.x||key(A.x)!=key(x
  $('ai').showModal();
  if(study&&noai&&!STUDY[key(x)]){
   const d=k=>{const[,c,v]=k.split('-').map(Number);return Math.abs(c-x.c)*1000+Math.abs(v-x.v)},near=Object.keys(STUDY).filter(k=>k.startsWith(x.b+'-')).sort((a,b)=>d(a)-d(b)).slice(0,3);
-  $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote><p>Разбор этого стиха ещё не готов. Мы добавляем их постепенно.</p>`+(near.length?`<div class="sec"><h3>В этой книге уже разобраны</h3>${near.map(k=>{const[b,c,v]=k.split('-').map(Number);return `<button class="xr" data-go="${k}" data-t="${k}"><b>${esc(ref({b,c,v}))}</b><span></span></button>`}).join('')}</div>`:'')+'<button class="main" data-tab="topics" style="margin-top:20px">Все темы с разборами</button>';
+  $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+(CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div><div class="sec"><h3>К себе</h3>${block(CHAP[x.b+'-'+x.c][1])}</div><p class="warn">Это пояснение ко всей главе, отдельного разбора стиха пока нет. Его написала нейросеть, она может ошибаться.</p>`:'<p>Разбор этого стиха ещё не готов. Мы добавляем их постепенно.</p>')+(near.length?`<div class="sec"><h3>В этой книге уже разобраны</h3>${near.map(k=>{const[b,c,v]=k.split('-').map(Number);return `<button class="xr" data-go="${k}" data-t="${k}"><b>${esc(ref({b,c,v}))}</b><span></span></button>`}).join('')}</div>`:'')+'<button class="main" data-tab="topics" style="margin-top:20px">Все темы с разборами</button>';
   verses($('aib'))}
  else if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const got=STUDY[key(x)]||AC[key(x)];if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
  $('aib').scrollTop=0;if(!study)$('aq').focus()}
