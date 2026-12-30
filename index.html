@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Словолист</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Библия на русском в виде ленты: один стих на весь экран, свайп вверх открывает следующий. Темы, поиск, планы чтения и простые разборы.">
+<meta property="og:title" content="Словолист"><meta property="og:description" content="Цифровой свиток Священного Писания. Один стих на экран, простыми словами."><meta property="og:type" content="website"><meta property="og:url" content="https://aniartem.github.io/slovolist/"><meta property="og:image" content="https://aniartem.github.io/slovolist/cover.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1a1440"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Словолист"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#130f2a);--ink:light-dark(#1b1538,#f3effa);--soft:light-dark(#5d5776,#b3acc9);--card:light-dark(#f2effa,#211b40);--line:light-dark(#dcd6ea,#372f5c);--red:light-dark(#bd2c1c,#ff8a72);--deep:#241c50;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--nav:calc(62px + var(--b))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;min-height:44px}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px}
+:focus-visible{outline:3px solid #ff9a5c;outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font:600 34px/1.08 Spectral,Georgia,serif}h2{font:600 23px/1.15 Spectral,Georgia,serif}
+.main{background:var(--deep);color:#fff;border-radius:14px;padding:11px 20px;font-weight:600}:root[data-theme=dark] .main{background:#f3effa;color:#1b1538}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .main{background:#f3effa;color:#1b1538}}
+.main:disabled{opacity:.55}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#lenta{position:fixed;inset:0;background:#1a1440;color:#fff}
+#feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}#feed::-webkit-scrollbar{display:none}#feed:focus{outline:0}
+.slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#1a1440}
+.pic{position:absolute;inset:0}.pic svg{display:block;width:100%;height:100%}
+.on .pic{animation:live 16s ease-out both}@keyframes live{to{transform:scale(1.07)}}
+.long .pic::after{content:"";position:absolute;inset:0;background:#0c082480}
+.text{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--t) + 122px) max(24px,calc(50% - 330px)) calc(var(--nav) + 250px)}
+.text>div{margin:auto 0;max-width:660px}
+.long .text{padding-right:max(86px,calc(50% - 330px));padding-bottom:calc(var(--nav) + 22px)}.text.over{overflow-y:auto}
+.verse{font:500 clamp(25px,7.2vw,40px)/1.3 Spectral,Georgia,serif;text-wrap:pretty;text-shadow:0 1px 14px #0c082466}
+.m .verse{font-size:clamp(22px,6vw,33px)}.long .verse{font-size:clamp(19px,5vw,25px);line-height:1.36}.xl .verse{font-size:17px}
+.verse::first-letter{font-family:"Ruslan Display",Spectral,serif;font-size:2.35em;line-height:.7;color:var(--cap);font-weight:400}
+.ref{margin-top:14px;font-weight:500;font-size:16px}.chap{font-weight:600;font-size:15px;margin-bottom:10px;color:var(--cap)}
+#top{position:absolute;inset:0 0 auto;padding:calc(var(--t) + 10px) 14px 0;pointer-events:none}#top button{pointer-events:auto}
+#prog{height:3px;background:#ffffff40;border-radius:3px;overflow:hidden}#prog i{display:block;height:100%;background:#fff;width:0;transition:width .25s}
+.bar{display:flex;align-items:center;gap:18px;margin-top:4px}.bar button{color:#ffffffc4;font-weight:600;font-size:16px;white-space:nowrap}.bar [aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px #fff}
+#place{margin-left:auto;overflow:hidden;text-overflow:ellipsis;background:#0c082470;color:#fff!important;border-radius:22px;padding:0 15px;font-size:15px!important}
+#acts{position:absolute;right:max(8px,calc(50% - 480px));bottom:calc(var(--nav) + 14px);display:grid;gap:6px;justify-items:center}
+#acts button{width:68px;font-size:13px;font-weight:500;line-height:1.2;text-shadow:0 1px 6px #0c0824}#acts svg{display:block;width:30px;height:30px;margin:0 auto 2px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 1px 3px #0c082488)}
+#acts .big svg{width:52px;height:52px;padding:11px;background:#d43a24;border-radius:50%;filter:none}#like[aria-pressed=true] svg{fill:#ff5a4a;stroke:#ff5a4a}
+#hint{position:absolute;left:0;right:0;bottom:calc(var(--nav) + 26px);text-align:center;font-weight:500;pointer-events:none;animation:up 1.6s ease-in-out infinite alternate}@keyframes up{to{transform:translateY(-10px)}}
+@media(max-height:720px){.verse{font-size:25px}.m .verse{font-size:21px}.m .text{padding-right:max(86px,calc(50% - 330px))}.slide .text{padding-top:calc(var(--t) + 84px)}.m .text{padding-bottom:calc(var(--nav) + 70px)}}
+.burst{position:absolute;width:96px;height:96px;margin:-48px;pointer-events:none;fill:#ff5a4a;animation:pop .7s ease-out forwards}@keyframes pop{0%{transform:scale(.3)}40%{transform:scale(1.15)}100%{transform:scale(1) translateY(-46px);opacity:0}}
+</style>
+<main id="lenta">
+ <div id="feed" tabindex="0" aria-label="Лента стихов. Стрелки вверх и вниз листают."></div>
+ <div id="top"><div id="prog"><i></i></div><div class="bar"><button id="m-mix">Вперемешку</button><button id="m-seq">Подряд</button><button id="place" aria-label="Выбрать книгу и главу">Книги</button></div></div>
+ <div id="acts">
+  <button id="like" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 20.5C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z"/></svg>Нравится</button>
+  <button id="ask"><svg viewBox="0 0 24 24"><path d="M4 4.500h16v11.500H11l-4.500 4v-4H4z"/></svg>Спросить</button>
+  <button id="copy"><svg viewBox="0 0 24 24"><path d="M8 8h12v13H8zM16 8V3H4v13h4"/></svg>Копия</button>
+  <button id="study" class="big"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.700-5-2-9-2v14c4 0 7 .3 9 2 2-1.700 5-2 9-2V4c-4 0-7 .3-9 2zm0 0v14"/></svg>Разбор</button>
+ </div>
+ <p id="hint" hidden>Листайте вверх</p>
+</main>
+
+<style>
+.page{position:fixed;inset:0 0 var(--nav);overflow-y:auto;background:var(--bg);padding:calc(var(--t) + 26px) max(18px,calc(50% - 400px)) 34px}
+.page>*+*{margin-top:18px}.page h2{margin-top:34px}.soft{color:var(--soft)}
+.brand{font-size:14px;color:var(--soft)}.brand b{display:block;font:400 30px/1.1 "Ruslan Display",Spectral,serif;color:var(--red);margin-bottom:3px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:14px;color:var(--soft)}.week i{display:block;height:9px;border-radius:9px;background:var(--line);margin-bottom:5px}.week .y i{background:#d43a24}.week .now{color:var(--ink);font-weight:600}
+.day{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:360px;border-radius:24px;overflow:hidden;color:#fff;text-align:left;padding:22px}.day .pic{z-index:0}.day>span{position:relative;text-shadow:0 1px 12px #0c0824aa}
+.day .v{font:500 24px/1.3 Spectral,serif;margin:auto 0;padding:14px 0}
+.rows>*{display:block;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line)}.rows b{font-weight:600}.rows small{display:block;font-size:14px;color:var(--soft)}.rows .q{font:400 18px/1.4 Spectral,serif}
+.row{display:flex!important;gap:14px;align-items:center}.row>div{flex:1}.meter{height:6px;border-radius:6px;background:var(--line);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:#d43a24}
+.tops{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}.tops button{position:relative;height:128px;border-radius:20px;overflow:hidden;color:#fff;font-weight:600;font-size:18px;text-align:left;padding:14px;display:flex}.tops span{position:relative;text-shadow:0 1px 8px #0c0824}
+.feel{background:var(--deep);color:#fff;border-radius:24px;padding:20px;display:grid;gap:12px}.feel textarea{background:#ffffff1c;border-color:#ffffff50;color:#fff;resize:none}.feel ::placeholder{color:#ffffffb0}.feel .main{background:#fff!important;color:#1b1538!important;justify-self:start}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.nums b{display:block;font:600 40px/1 Spectral,serif}.nums div{font-size:14px;color:var(--soft)}.nums b{color:var(--ink)}
+#nav{position:fixed;inset:auto 0 0;height:var(--nav);padding:0 max(8px,calc(50% - 300px)) var(--b);display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1px solid var(--line)}#nav button{font-size:13px;font-weight:500;color:var(--soft)}#nav svg{display:block;width:25px;height:25px;margin:0 auto 1px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}#nav [aria-current]{color:var(--red);font-weight:600}
+.dark #nav{background:#0c0824b8;border-color:#ffffff24}.dark #nav button{color:#ffffffc9}.dark #nav [aria-current]{color:#fff}
+</style>
+<section class="page" id="today" hidden></section>
+<section class="page" id="topics" hidden>
+ <h1>Найти своё</h1>
+ <form id="sf"><input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Поиск по Библии" placeholder="Ин 3:16 или слова из стиха"></form>
+ <div id="found" class="rows"></div>
+ <form class="feel" id="ff"><h2 style="margin:0">Что у вас на душе?</h2><textarea id="feel" rows="2" maxlength="600" aria-label="Что у вас на душе" placeholder="Поссорился с братом, не знаю, как помириться"></textarea><button class="main">Подобрать стихи</button><div id="fr" role="status" hidden></div></form>
+ <h2>Темы</h2><div class="tops" id="tops"></div>
+</section>
+<section class="page" id="mine" hidden></section>
+<nav id="nav"></nav>
+
+<style>
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(680px,100%);max-width:none;height:min(86dvh,860px);max-height:none;margin:auto auto 0;border-radius:26px 26px 0 0;overflow:hidden}dialog[open]{display:flex;flex-direction:column;animation:rise .28s ease-out}@keyframes rise{from{transform:translateY(40%)}}dialog::backdrop{background:#0c082499}
+.dh{display:flex;align-items:center;gap:12px;padding:14px 12px 10px 20px;border-bottom:1px solid var(--line)}.dh h2{flex:1}.dh button{width:44px;font-size:28px;line-height:1}
+.db{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px 20px 26px}
+.db blockquote{margin:0 0 18px;font:500 19px/1.42 Spectral,serif}.sec{margin-top:22px}.sec h3{font:600 19px/1.2 Spectral,serif;color:var(--red);margin-bottom:6px}.sec p+p{margin-top:9px}
+.xr{display:block;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:12px 14px;margin-top:8px}.xr span{display:block;font:400 17px/1.4 Spectral,serif}
+.me{margin:22px 0 0 18%;background:var(--deep);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 20px 10px;scrollbar-width:none}.chips button{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 14px;font-size:15px}
+#af button{flex:none}#af{display:flex;gap:8px;padding:0 20px calc(12px + var(--b))}
+.warn{font-size:14px;color:var(--soft);margin-top:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.grid button{background:var(--card);border-radius:12px}.grid .r{background:var(--deep);color:#fff}
+/* Гость без нейросети: остаются готовые разборы */
+.noai #ask,.noai #af,.noai #chips,.noai #ff{display:none}.noai #aib{padding-bottom:calc(30px + var(--b))}
+#toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px);transform:translateX(-50%);background:#fff;color:#1b1538;border-radius:22px;padding:10px 18px;font-weight:500;box-shadow:0 4px 22px #0c082455;width:max-content;max-width:88vw}
+</style>
+<dialog id="ai" aria-labelledby="ait"><div class="dh"><h2 id="ait"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="aib"></div><div class="chips" id="chips"></div><form id="af"><input id="aq" autocomplete="off" maxlength="500" aria-label="Вопрос о стихе" placeholder="Спросите о стихе"><button class="main" id="ag">Спросить</button></form></dialog>
+<dialog id="pick" aria-labelledby="pt"><div class="dh"><button id="pb" aria-label="Назад">‹</button><h2 id="pt"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="pk"></div></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="index.js"></script><script src="studies.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const use=()=>Promise.resolve(null); // версия без живой нейросети
+const iso=(d=new Date())=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
+const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const pl=(n,a,b,c)=>n+' '+(n%10==1&&n%100!=11?a:n%10>1&&n%10<5&&(n%100<10||n%100>20)?b:c);
+const name=b=>BOOKS[b][0], ref=x=>`${name(x.b)} ${x.c}:${x.v}`, key=x=>`${x.b}-${x.c}-${x.v}`;
+const psalms=BOOKS.findIndex(b=>b[1]=='Пс'), daniel=BOOKS.findIndex(b=>b[1]=='Дан');
+
+/* ---------- Пейзажи ---------- */
+const PAL={ // небо верх, небо низ, светило, даль, середина, ближний план, буквица
+ dawn:['#2a2357','#a94659','#ffdca6','#7d3459','#51244b','#2b1636','#ffd58a'],
+ sea:['#102c56','#2c6b80','#fff0cf','#1f5570','#174560','#0e2c44','#ffd58a'],
+ night:['#0a0e30','#3a3376','#f6eed6','#2a2660','#1d1a48','#100e2c','#ffd58a'],
+ mount:['#1c3558','#84566f','#ffe3c0','#5c4a72','#3c335c','#201a3a','#ffd58a'],
+ desert:['#551d30','#ad4e2c','#ffd9a0','#8a3828','#64251f','#3a1418','#ffe0a0'],
+ field:['#23436a','#9a5d33','#ffe6b0','#6d4a34','#6b4a1c','#382610','#ffe0a0']};
+const KINDS=Object.keys(PAL);
+const RX=[['night',/ноч|тьм|звезд|луна|луны|сон |спит|страх|бою|убою/i],['sea',/мор[еяюс]|вод[аыуео]|волн|рыб|корабл|лодк|источник|рек[аиу]|глубин/i],['mount',/гор[аыеу] |горы|гору|холм|скал|тверд|крепост|высот/i],['desert',/пустын|песок|песк|земл[яюеи] Египет|странн|путь|пут[ией]/i],['field',/пол[ея] |хлеб|сея|жн|жатв|плод|семя|трав|зерно|виноград/i],['dawn',/свет|утр|солнц|небес|небо|радост|надежд/i]];
+const kindOf=x=>{for(const[k,r]of RX)if(r.test(x.t))return k;return KINDS[(x.b*7+x.c*3+x.v)%6]};
+let uid=0;
+function scene(kind,seed,W,H=800){
+ const p=PAL[kind],id='g'+(++uid);let s=seed*2654435761+7>>>0;
+ const R=(a=0,b=1)=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return a+((t^t>>>14)>>>0)/4294967296*(b-a)};
+ const hill=(y,a,step,f)=>{let d=`M-20 ${H}V${y+R(-a,a)}`,px=-20,py=y+R(-a,a);d+=`L${px} ${py}`;for(let x=step*.6;x<W+step*2;x+=step){const ny=y+R(-a,a);d+=`Q${px} ${py} ${(px+x)/2|0} ${(py+ny)/2|0}`;px=x;py=ny}return `<path d="${d}V${H}Z" fill="${f}"/>`};
+ let o=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset=".72" stop-color="${p[1]}"/></linearGradient><radialGradient id="${id}h"><stop offset="0" stop-color="${p[2]}" stop-opacity=".55"/><stop offset="1" stop-color="${p[2]}" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`;
+ const disc=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*4.5}" fill="url(#${id}h)"/><circle cx="${x}" cy="${y}" r="${r}" fill="${p[2]}"/>`;
+ const sx=W*R(.24,.66);
+ if(kind=='night'){for(let i=0;i<W/6;i++)o+=`<circle cx="${R(0,W)|0}" cy="${R(0,500)|0}" r="${R(.5,1.7).toFixed(1)}" fill="#fff" opacity="${R(.35,.95).toFixed(2)}"/>`;
+  o+=`<circle cx="${sx}" cy="505" r="120" fill="url(#${id}h)"/><path d="M${sx+6} 475a31 31 0 1 0 25 41a27 27 0 0 1 -25 -41Z" fill="${p[2]}"/>`}
+ else o+=disc(sx,kind=='sea'?556:548,kind=='desert'?46:36);
+ if(kind!='night'&&kind!='desert')for(let i=0;i<Math.max(3,W/180);i++){const x=R(-40,W),y=R(395,500),w=R(70,170);o+=`<path d="M${x} ${y}q${w*.2} -15 ${w*.45} -6q${w*.25} -13 ${w*.55} 6z" fill="${p[2]}" opacity=".2"/>`}
+ if(kind=='sea'){o+=hill(585,16,95,p[3])+`<rect y="600" width="${W}" height="200" fill="${p[4]}"/>`;
+  for(let i=0;i<16;i++){const w=R(16,74)*(1+i*.06);o+=`<rect x="${sx-w/2+R(-14,14)}" y="${604+i*9}" width="${w}" height="2.600" rx="1.300" fill="${p[2]}" opacity="${(.7-i*.036).toFixed(2)}"/>`}
+  const x=W*R(.12,.3);o+=`<g transform="translate(${x} 640)"><path d="M4 -4V-74L46 -12Z" fill="#f4e3c4"/><path d="M0 -4V-60L-22 -12Z" fill="#c9a98a"/><path d="M-34 0H58q-8 21 -22 21H-16Q-29 19 -34 0Z" fill="#3a1c1c"/><path d="M-34 0H58l-2 5H-32Z" fill="#8a4a32"/><path d="M-22 27H46" stroke="${p[5]}" stroke-width="4" opacity=".6"/></g>`+hill(738,9,80,p[5])}
+ else if(kind=='mount'){for(const[y,h,c,l,n]of[[640,190,p[3],'#93718b',3],[680,150,p[4],'#5a4a78',4]]){const k=Math.ceil(W/400*n);for(let i=0;i<=k;i++){const x=W/k*i+R(-34,34),hh=h*R(.65,1),w=hh*R(.85,1.15);o+=`<path d="M${x-w} ${y}L${x-w*.4} ${y-hh*.5}L${x} ${y-hh}L${x+w*.45} ${y-hh*.45}L${x+w} ${y}Z" fill="${c}"/><path d="M${x-w} ${y}L${x-w*.4} ${y-hh*.5}L${x} ${y-hh}L${x-w*.08} ${y-hh*.55}L${x-w*.2} ${y}Z" fill="${l}"/>`+(c==p[3]?`<path d="M${x} ${y-hh}l${-w*.17} ${hh*.21}l${w*.1} ${-hh*.03}l${w*.06} ${hh*.08}l${w*.09} ${-hh*.09}l${w*.08} ${hh*.03}Z" fill="#fbe8da"/>`:'')}}
+  o+=`<rect y="639" width="${W}" height="170" fill="${p[4]}"/>`+hill(690,16,110,p[5]);for(let i=0;i<W/26;i++){const x=R(0,W),h=R(20,46),y=R(690,722);o+=`<path d="M${x} ${y-h}l${h*.24} ${h}h${-h*.48}Z" fill="#140f29"/>`}}
+ else if(kind=='desert'){o+=hill(600,18,150,p[3])+hill(648,26,190,p[4]);const x=W*R(.1,.24);
+  o+=`<g transform="translate(${x} 668)"><path d="M-46 0L-6 -46L44 -40L78 0Z" fill="#2a0e14"/><path d="M-46 0L-6 -46L14 0Z" fill="#c98a55"/><path d="M-16 0L-6 -46L2 0Z" fill="#4a1a18"/></g>`;
+  for(let i=0;i<Math.max(1,W/420);i++){const q=W*R(.42,.62)+i*330,h=R(80,112);o+=`<g transform="translate(${q} 676)" stroke="#2a0e14" fill="none" stroke-linecap="round"><path d="M0 0Q-8 ${-h/2} 5 ${-h}" stroke-width="7"/><path d="M5 ${-h}q-26 -20 -42 8M5 ${-h}q-14 -32 -36 -18M5 ${-h}q26 -22 42 6M5 ${-h}q14 -32 36 -18M5 ${-h}q-4 14 -18 26" stroke-width="5"/></g>`}
+  o+=hill(712,14,150,p[5])}
+ else if(kind=='night'){o+=hill(612,18,120,p[3])+hill(650,12,140,p[4]);let x=W*.04;while(x<W*(W>700?.8:.72)){const w=R(30,58),h=R(28,66),y=682;o+=`<rect x="${x}" y="${y-h}" width="${w}" height="${h+30}" fill="${R()>.5?'#161339':'#1b1743'}"/><rect x="${x-2}" y="${y-h-4}" width="${w+4}" height="5" fill="#2c2762"/>`;if(R()>.62)o+=`<path d="M${x+w*.2} ${y-h-4}a${w*.3} ${w*.3} 0 0 1 ${w*.6} 0Z" fill="#2c2762"/>`;if(R()>.35)o+=`<path d="M${x+w*.35} ${y-h+24}v-9a4 4 0 0 1 8 0v9Z" fill="#ffc766"/>`;x+=w+R(-3,9)}
+  o+=hill(708,8,120,p[5])}
+ else if(kind=='field'){o+=hill(606,14,150,p[3])+hill(640,12,170,'#8a6124');for(let i=0;i<W/4.5;i++){const x=R(-5,W+5),y=R(730,770),h=R(50,105),l=R(-9,9);o+=`<path d="M${x|0} ${y|0}q0 ${-h/2|0} ${l|0} ${-h|0}" stroke="${i%3?'#b9822f':'#7a5420'}" stroke-width="2" fill="none"/><ellipse cx="${x+l|0}" cy="${y-h-6|0}" rx="3.200" ry="10" fill="${i%3?'#e0ad50':'#a8772f'}" transform="rotate(${l*2|0} ${x+l|0} ${y-h|0})"/>`}o+=`<rect y="742" width="${W}" height="60" fill="${p[5]}"/>`}
+ else{o+=hill(598,24,120,p[3])+hill(646,18,140,p[4]);for(let i=0;i<Math.max(4,W/85);i++){const x=W*R(.03,W>700?.95:.66),h=R(52,112),y=R(682,706);o+=`<path d="M${x} ${y}C${x-h*.2} ${y-h*.3} ${x-h*.08} ${y-h*.8} ${x} ${y-h}C${x+h*.08} ${y-h*.8} ${x+h*.2} ${y-h*.3} ${x} ${y}Z" fill="#23122e"/><path d="M${x} ${y-3}C${x-h*.18} ${y-h*.3} ${x-h*.07} ${y-h*.8} ${x} ${y-h}Z" fill="#57294c"/>`}o+=hill(700,12,130,p[5])}
+ return o+'</svg>'}
+const paint=(el,k,seed)=>{const r=el.getBoundingClientRect(),h=r.height||400,w=r.width||360;el.innerHTML=scene(k,seed,Math.round(Math.max(330,800*w/h)))};
+
+/* ---------- Текст Библии ---------- */
+const cache={};
+const book=b=>cache[b]??=fetch(`data/${b}.json`).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete cache[b];throw e});
+const get=async(b,c,v)=>{const t=(await book(b))[c-1]?.[v-1];return t?{b,c,v,t}:null};
+const all=TOPICS.flatMap(t=>t[2]).map(([b,c,v,t])=>({b,c,v,t}));
+const today=()=>all[Math.floor(Date.UTC(...iso().split('-').map((x,i)=>x-(i==1)))/864e5)*37%all.length];
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- Сохранение: на устройстве и в профиле ---------- */
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('svitok.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('svitok.'+k,JSON.stringify(v))}catch{}}};
+let S=Object.assign({days:[],read:{},plans:{},pos:null,at:0},LS.get('state',{})),L=LS.get('likes',{}),Q=LS.get('queue',{}),cloud=null,dirty=false,timer;
+const local=()=>{LS.set('state',S);LS.set('likes',L);LS.set('queue',Q)};
+let chain=Promise.resolve();
+const flush=()=>{if(!cloud)return;chain=chain.then(async()=>{
+  for(const k of Object.keys(Q)){const x=Q[k];if(x)await cloud.doc('like-'+k).set(x);else await cloud.doc('like-'+k).delete();if(Q[k]===x)delete Q[k]}
+  if(dirty){dirty=false;try{await cloud.doc('state').set(JSON.parse(JSON.stringify(S)))}catch(e){dirty=true;throw e}}
+  local()}).catch(()=>{})};
+const save=()=>{dirty=true;S.at=Date.now();local();clearTimeout(timer);timer=setTimeout(flush,1500)};
+const setLike=(x,on)=>{const k=key(x);if(on)L[k]=Q[k]={b:x.b,c:x.c,v:x.v,t:x.t,at:Date.now()};else{delete L[k];Q[k]=null}local();flush();acts()};
+(async()=>{const[db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user)return;try{
+  const id=await user.id();if(!id)return;const path='data/users/'+id;
+  const off=db.collection(path).onSnapshot(s=>{if(s.metadata?.fromCache||cloud)return;
+   cloud={doc:n=>db.doc(path+'/'+n)};const r={};
+   s.docs.forEach(d=>{const x=d.data();if(d.id=='state'){S={...S,...((x.at||0)>(S.at||0)&&x.pos?{pos:x.pos}:{}),days:[...new Set([...(x.days||[]),...S.days])].sort().slice(-400),read:{...x.read,...S.read},plans:{...x.plans,...S.plans}}}else if(d.id.startsWith('like-'))r[d.id.slice(5)]={...x}});
+   for(const k in Q)if(Q[k])r[k]=Q[k];else delete r[k];
+   L=r;dirty=true;local();flush();acts();draw();setTimeout(()=>off?.(),0)},()=>{});
+ }catch{}})();
+const streak=()=>{const d=new Set(S.days);let n=0,i=d.has(iso())?0:1;while(d.has(iso(back(i++))))n++;return n};
+
+/* ---------- Лента ---------- */
+const feed=$('feed');let noai=false,F={src:null,items:[],i:-1},tab='lenta',busy=false,gen=0;
+const chapter=async(b,c)=>(await book(b))[c-1].map((t,i)=>({b,c,v:i+1,t}));
+async function open(src,at){
+ const g=++gen;let items;
+ try{
+  if(src.t=='mix'){const d=at||today();items=[d,...shuffle(all).filter(x=>key(x)!=key(d))]}
+  else if(src.t=='seq')items=await chapter(src.b,src.c);
+  else items=src.items;
+ }catch{return toast('Не удалось загрузить текст. Проверьте интернет.')}
+ if(g!=gen||!items.length)return;
+ F={src,items,i:-1};go('lenta');feed.innerHTML=items.map(()=>'<section class="slide"></section>').join('');
+ const i=at?Math.max(0,items.findIndex(x=>key(x)==key(at))):0;feed.scrollTop=i*feed.clientHeight;show(i)}
+async function more(){
+ if(busy||F.i<F.items.length-4)return;busy=true;const g=gen;
+ try{let add=[];const l=F.items.at(-1);
+  if(F.src.t=='mix')add=shuffle(all);
+  else if(F.src.t=='seq'){let{b,c}=l;if(++c>BOOKS[b][4].length){b++;c=1}if(b<BOOKS.length)add=await chapter(b,c)}
+  if(g==gen&&add.length){F.items.push(...add);feed.insertAdjacentHTML('beforeend',add.map(()=>'<section class="slide"></section>').join(''))}
+ }catch{}busy=false}
+function fill(i){const el=feed.children[i],x=F.items[i];if(!el||!x||el.firstChild)return;const n=x.t.length,k=kindOf(x);
+ el.className='slide'+(n>210?' long':n>110?' m':'')+(n>430?' xl':'');el.style.setProperty('--cap',PAL[k][6]);
+ el.innerHTML=`<div class="pic"></div><div class="text${n>430?' over':''}"><div>${F.src.t=='seq'&&x.v==1?`<p class="chap">${esc(name(x.b))}, глава ${x.c}</p>`:''}<p class="verse">${esc(x.t)}</p><p class="ref">${esc(ref(x))}</p></div></div>`;
+ paint(el.firstChild,k,x.b*10007+x.c*101+x.v)}
+function show(i){if(i==F.i||!F.items[i])return;const old=F.i;F.i=i;
+ for(let k=i-1;k<=i+2;k++)fill(k);
+ for(const k of[old-1,old,old+1,old+2])if(k>=0&&(k<i-2||k>i+3)&&feed.children[k])feed.children[k].innerHTML='';
+ feed.children[old]?.classList.remove('on');feed.children[i].classList.add('on');
+ const x=F.items[i];let ch=false;
+ if(!S.days.includes(iso())){S.days.push(iso());ch=true}
+ if(F.src.t=='seq'){S.pos={b:x.b,c:x.c,v:x.v};ch=true;if(x.v==BOOKS[x.b][4][x.c-1]&&!S.read[x.b+'-'+x.c]){S.read[x.b+'-'+x.c]=1;toast(`Глава прочитана: ${name(x.b)} ${x.c}`)}}
+ if(ch)save();if(i>0&&!$('hint').hidden){$('hint').hidden=true;LS.set('seen',1)}
+ acts();more()}
+function acts(){const x=F.items[F.i];if(!x)return;$('like').setAttribute('aria-pressed',!!L[key(x)]);$('study').hidden=noai&&!STUDY[key(x)];
+ const q=F.src.t=='seq',n=q?BOOKS[x.b][4][x.c-1]:F.items.length;
+ $('prog').firstChild.style.width=(F.src.t=='mix'?100:(q?x.v:F.i+1)/n*100)+'%';$('prog').style.visibility=F.src.t=='mix'?'hidden':'';
+ $('m-mix').setAttribute('aria-pressed',F.src.t=='mix');$('m-seq').setAttribute('aria-pressed',q);
+ $('place').textContent=(q?`${BOOKS[x.b][1]} ${x.c}`:F.src.name||'Книги')+' ▾'}
+let raf;feed.onscroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>feed.clientHeight&&show(Math.round(feed.scrollTop/feed.clientHeight)))};
+const step=d=>feed.children[F.i+d]?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+addEventListener('keydown',e=>{if(tab!='lenta'||document.querySelector('dialog[open]')||e.target.tagName=='BUTTON'&&e.key==' ')return;const d={ArrowDown:1,PageDown:1,' ':1,ArrowUp:-1,PageUp:-1}[e.key];if(d){e.preventDefault();step(d)}});
+let rt,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(innerWidth==lw&&Math.abs(innerHeight-lh)<2||document.querySelector('dialog[open]'))return;lw=innerWidth;lh=innerHeight;if(tab!='lenta')return draw();const i=F.i;if(i<0)return;for(const s of feed.children)s.innerHTML='';F.i=-1;feed.scrollTop=i*feed.clientHeight;show(i)},180)});
+let tap=0;feed.onclick=e=>{if(e.timeStamp-tap<320){tap=0;const x=F.items[F.i];if(!L[key(x)])setLike(x,true);const r=$('lenta').getBoundingClientRect();$('lenta').insertAdjacentHTML('beforeend',`<svg class="burst" viewBox="0 0 24 24" style="left:${e.clientX-r.left}px;top:${e.clientY-r.top}px"><path d="M12 20.5C5 15.500 2.500 12 2.500 8.500a4.800 4.800 0 0 1 9.500-1.500 4.800 4.800 0 0 1 9.500 1.500c0 3.500-2.500 7-9.500 12z"/></svg>`);const b=$('lenta').lastElementChild;setTimeout(()=>b.remove(),720)}else tap=e.timeStamp};
+$('like').onclick=()=>{const x=F.items[F.i];setLike(x,!L[key(x)])};
+$('copy').onclick=()=>{const x=F.items[F.i];navigator.clipboard.writeText(`«${x.t}»\n${ref(x)}`).then(()=>toast('Стих скопирован'),()=>toast('Не получилось скопировать'))};
+$('m-mix').onclick=()=>open({t:'mix'});$('m-seq').onclick=()=>cont();
+const cont=()=>{const p=S.pos||{b:0,c:1,v:1};return open({t:'seq',b:p.b,c:p.c},p)};
+let tt;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2400)}
+
+/* ---------- Планы ---------- */
+const range=f=>BOOKS.flatMap((B,b)=>f(B,b)?B[4].map((_,c)=>[b,c+1]):[]).filter(([b,c])=>!(b==psalms&&c>150)&&!(b==daniel&&c>12));
+const PLANS=[['luke','Евангелие от Луки','Глава в день, от Рождества до Вознесения',24,range(B=>B[1]=='Лк')],['prov','Притчи за месяц','Глава мудрости каждый день',31,range(B=>B[1]=='Притч')],['ps','Псалом в день','Вся Псалтирь за 150 дней',150,range(B=>B[1]=='Пс')],['nt','Новый Завет за 90 дней','Примерно три главы в день',90,range(B=>B[2])],['all','Вся Библия за год','Три-четыре главы в день',365,range(B=>!B[3])]];
+const slice=(p,d)=>p[4].slice(Math.round(d*p[4].length/p[3]),Math.round((d+1)*p[4].length/p[3]));
+const pday=p=>{let d=0;while(d<p[3]&&slice(p,d).every(x=>S.read[x.join('-')]))d++;return d};
+const chs=a=>a.length>1&&a[0][0]==a.at(-1)[0]?`${name(a[0][0])} ${a[0][1]}–${a.at(-1)[1]}`:a.length>1?`${name(a[0][0])} ${a[0][1]} – ${name(a.at(-1)[0])} ${a.at(-1)[1]}`:`${name(a[0][0])} ${a[0][1]}`;
+
+/* ---------- Страницы ---------- */
+const row=(x,a='')=>`<button data-go="${key(x)}"><span class="q">${esc(x.t.length>190?x.t.slice(0,180).replace(/\s\S*$/,'')+'…':x.t)}</span><small>${esc(ref(x))}${a}</small></button>`;
+function draw(){
+ if(tab=='today'){const x=today(),n=streak(),d=new Date(),wd=(d.getDay()+6)%7,p=S.pos;
+  $('today').innerHTML=`<p class="brand"><b>Словолист</b>Цифровой свиток Священного Писания</p><h1>${esc(d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))}</h1>
+  <p class="soft">${n?`Вы читаете ${pl(n,'день','дня','дней')} подряд`:'Откройте один стих, и начнётся новая серия'}</p>
+  <div class="week">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((w,i)=>`<div class="${i<=wd&&S.days.includes(iso(back(wd-i)))?'y':''} ${i==wd?'now':''}"><i></i>${w}</div>`).join('')}</div>
+  <button class="day" id="vd"><span class="pic" style="position:absolute"></span><span>Стих дня</span><span class="v">${esc(x.t)}</span><span>${esc(ref(x))}</span></button>
+  ${p?`<div class="rows"><div class="row"><div><b>Продолжить чтение</b><small>${esc(ref(p))}</small></div><button class="main" id="cont">Читать</button></div></div>`:''}
+  <h2>Планы чтения</h2><div class="rows">${PLANS.map((q,i)=>{const on=S.plans[q[0]],k=on?pday(q):0,end=on&&k>=q[3];return `<div class="row"><div><b>${q[1]}</b><small>${end?'План пройден':on?`День ${k+1} из ${q[3]}: ${esc(chs(slice(q,k)))}`:q[2]}</small>${on?`<div class="meter"><i style="width:${k/q[3]*100}%"></i></div>`:''}</div><button class="main" data-plan="${i}">${end?'Заново':on?'Читать':'Начать'}</button></div>`}).join('')}</div>`;
+  paint($('vd').firstChild,kindOf(x),x.c*31+x.v)}
+ if(tab=='topics'&&(!$('tops').firstChild||$('tops').dataset.w!=innerWidth)){$('tops').dataset.w=innerWidth;$('tops').innerHTML=TOPICS.map((t,i)=>`<button data-topic="${i}"><span class="pic" style="position:absolute"></span><span>${t[0]}</span></button>`).join('');[...$('tops').children].forEach((b,i)=>{b.firstChild.innerHTML=scene(TOPICS[i][1],i*77+5,430)})}
+ if(tab=='mine'){const l=Object.values(L).sort((a,b)=>b.at-a.at),r=Object.keys(S.read).length;
+  $('mine').innerHTML=`<h1>Моё</h1><div class="nums"><div><b>${streak()}</b>${pl(streak(),'день','дня','дней').replace(/^\d+ /,'')} подряд</div><div><b>${l.length}</b>${pl(l.length,'стих','стиха','стихов').replace(/^\d+ /,'')} в сохранённых</div><div><b>${r}</b>${pl(r,'глава','главы','глав').replace(/^\d+ /,'')} прочитано</div></div>
+  <div class="row"><h2 style="flex:1;margin-top:16px">Сохранённые стихи</h2>${l.length?'<button class="main" id="sl">Листать</button>':''}</div>
+  ${l.length?`<div class="rows">${l.map(x=>row(x)).join('')}</div>`:'<p class="soft">Здесь появятся стихи, которые вам понравились. Коснитесь стиха дважды или нажмите на сердце.</p>'}
+  <button class="main" id="shr">Поделиться «Словолистом»</button>
+  <p class="soft">Чтобы «Словолист» открывался как приложение, выберите в меню браузера «На экран Домой».</p>
+  <p class="warn">Текст: Синодальный перевод, 66 общих для всех христиан книг и ещё 12 текстов, которые входят не во все Библии. В квадратных скобках стоят слова, добавленные по греческому тексту. Пояснения написала нейросеть Claude. Она может ошибаться, поэтому важное обсудите в своей церкви или сверьте с толкованиями.</p>`}
+}
+const ICON={lenta:['Лента','M5 3h14v18H5zM9 8h6M9 12h6'],today:['Сегодня','M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12 1.500v2M12 20.500v2M1.500 12h2M20.500 12h2M4.600 4.600L6 6M18 18l1.400 1.400M4.600 19.400L6 18M18 6l1.400-1.400'],topics:['Темы','M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21'],mine:['Моё','M6 3h12v18l-6-4.500L6 21z']};
+$('nav').innerHTML=Object.entries(ICON).map(([k,[n,d]])=>`<button data-tab="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('');
+function go(t){tab=t;for(const k in ICON){$(k).hidden=k!=t;const b=document.querySelector(`[data-tab=${k}]`);k==t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+ document.body.classList.toggle('dark',t=='lenta');draw();if(t=='lenta'&&F.i>=0)feed.scrollTop=F.i*feed.clientHeight}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.tab)go(d.tab);
+ else if('x'in d)b.closest('dialog').close();
+ else if(d.go){const[B,c,v]=d.go.split('-').map(Number);$('ai').close();open({t:'seq',b:B,c},{b:B,c,v})}
+ else if(d.topic){const t=TOPICS[d.topic];open({t:'list',name:t[0],items:t[2].map(([b,c,v,t])=>({b,c,v,t}))})}
+ else if(d.plan){const p=PLANS[d.plan];if(pday(p)>=p[3])for(const x of p[4])delete S.read[x.join('-')];S.plans[p[0]]??=iso();save();const x=slice(p,pday(p)).find(x=>!S.read[x.join('-')]);open({t:'seq',b:x[0],c:x[1]})}
+ else if(b.id=='shr'){const u=location.href.split('#')[0];try{navigator.share?await navigator.share({title:'Словолист',url:u}):(await navigator.clipboard.writeText(u),toast('Ссылка скопирована'))}catch(e){if(e.name!='AbortError')toast(u)}}
+ else if(b.id=='vd')open({t:'mix'},today());else if(b.id=='cont')cont();
+ else if(b.id=='sl')open({t:'list',name:'Сохранённое',items:Object.values(L).sort((a,b)=>b.at-a.at)});
+ else if(b.id=='fl')open({t:'list',name:'Для вас',items:picked})});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target==d)d.close()});
+
+/* ---------- Выбор книги, главы, стиха ---------- */
+let P={};
+function pick(){const{b,c}=P;$('pb').style.visibility=b==null?'hidden':'';$('pt').textContent=b==null?'Книги Библии':c==null?name(b):`${name(b)} ${c}, стих`;
+ const list=nt=>BOOKS.map((B,i)=>B[2]==nt?`<button data-b="${i}"><b>${B[0]}</b><small>${pl(B[4].length,'глава','главы','глав')}${B[3]?', есть не во всех Библиях':''}</small></button>`:'').join('');
+ $('pk').innerHTML=b==null?`<h2>Новый Завет</h2><div class="rows" style="margin:12px 0 28px">${list(1)}</div><h2>Ветхий Завет</h2><div class="rows" style="margin-top:12px">${list(0)}</div>`:`<div class="grid">${c==null?BOOKS[b][4].map((_,i)=>`<button data-c="${i+1}" class="${S.read[b+'-'+(i+1)]?'r':''}">${i+1}</button>`).join(''):Array.from({length:BOOKS[b][4][c-1]},(_,i)=>`<button data-v="${i+1}">${i+1}</button>`).join('')}</div>`;$('pk').scrollTop=0}
+$('place').onclick=()=>{P={};pick();$('pick').showModal()};$('pb').onclick=()=>{P=P.c!=null?{b:P.b}:{};pick()};
+$('pk').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(d.b)P={b:+d.b};else if(d.c)P.c=+d.c;else{$('pick').close();return open({t:'seq',b:P.b,c:P.c},{b:P.b,c:P.c,v:+d.v})}pick()};
+
+/* ---------- Поиск ---------- */
+const norm=s=>s.toLowerCase().replace(/ё/g,'е'),nb=s=>norm(s).replace(/^(евангелие|послание|книга)\s+/,'').replace(/^([1-4])\s*-?\s*[яе]?\s+/,'$1').replace(/^([1-4])-[яе]\s*/,'$1').replace(/[\s.]/g,'');
+function findBook(q){q=nb(q);if(!q)return -1;const al={псалом:'Пс',псалмы:'Пс',псалма:'Пс',апокалипсис:'Откр',матфей:'Мф',марк:'Мк',лука:'Лк',иоанн:'Ин',матф:'Мф'}[q];if(al)return BOOKS.findIndex(b=>b[1]==al);
+ let i=BOOKS.findIndex(b=>nb(b[1])==q);if(i<0)i=BOOKS.findIndex(b=>nb(b[0])==q);if(i<0&&q.length>2)i=BOOKS.findIndex(b=>nb(b[0]).startsWith(q)||nb(b[0]).replace(/^(от|к)/,'').startsWith(q));return i}
+function parseRef(q){const m=q.trim().match(/^(.*?[а-яё.])\s*(\d+)(?:\s*[:.,]\s*(\d+))?$/i);if(!m)return null;const b=findBook(m[1]),c=+m[2],v=+(m[3]||1);return b>=0&&v>=1&&v<=(BOOKS[b][4][c-1]||0)?{b,c,v}:null}
+let sg=0;$('sf').onsubmit=async e=>{e.preventDefault();$('q').blur();const q=$('q').value.trim(),g=++sg,out=$('found');if(!q){out.innerHTML='';return}
+ const r=parseRef(q);if(r)return open({t:'seq',b:r.b,c:r.c},r);
+ const w=norm(q).split(/[^а-я]+/).filter(x=>x.length>1).map(x=>x.length>6?x.slice(0,-2):x.length>4?x.slice(0,-1):x);if(!w.length){out.innerHTML='<p class="soft">Введите слово или ссылку, например Ин 3:16.</p>';return}
+ const hit=[];let done=0,bad=0,next=0;out.innerHTML='<p class="soft"></p>';
+ const work=async()=>{while(next<BOOKS.length&&g==sg){const b=next++;try{(await book(b)).forEach((ch,c)=>ch.forEach((t,v)=>{const s=norm(t);if(w.every(x=>s.includes(x)))hit.push({b,c:c+1,v:v+1,t})}))}catch{bad++}done++;if(g==sg)out.firstChild.textContent=`Просматриваю книги: ${done} из ${BOOKS.length}`}};
+ await Promise.all([1,2,3,4,5,6].map(work));if(g!=sg)return;hit.sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v);
+ out.innerHTML=`<p>${hit.length?`Нашлось: ${pl(hit.length,'стих','стиха','стихов')}${hit.length>80?', показаны первые 80':''}`:'Ничего не нашлось. Попробуйте одно слово или его начало.'}${bad?' Часть книг не загрузилась.':''}</p>`+hit.slice(0,80).map(x=>row(x)).join('')};
+$('q').oninput=()=>{if(!$('q').value){sg++;$('found').innerHTML=''}};
+
+/* ---------- Нейросеть ---------- */
+const aiP=use('sample'),abbr=BOOKS.map(b=>b[1]).join(', ');
+const getAI=()=>Promise.race([aiP,new Promise(r=>setTimeout(r,20000,null))]);
+const aiErr=e=>({not_granted:'Нейросеть не получила разрешения. Нажмите ещё раз и разрешите доступ.',rate_limited:'Лимит запросов исчерпан. Попробуйте позже.'}[e?.code]||'Нейросеть не ответила. Попробуйте ещё раз.');
+const NOAI='У этого стиха пока нет готового разбора. Разборы есть у всех стихов из раздела «Темы».';
+aiP.then(x=>{if(!x){noai=true;document.body.classList.add('noai');acts()}});
+const RULES=`Ты помогаешь обычным людям понимать Библию. Пиши по-русски, тепло и просто, короткими фразами, без проповеднического нажима. Текст Синодального перевода, нумерация псалмов и стихов синодальная. Опирайся на то, что известно из текста и библеистики. Тебя читают православные, католики, протестанты и армянские христиане, а также те, кто только присматривается к вере. Начинай с того, что объединяет всех христиан. Не говори от имени одной церкви, не называй одно понимание единственно верным и не спорь ни с какой традицией. Если церкви или учёные понимают стих по-разному, коротко и уважительно назови основные понимания и не выбирай победителя; если расхождений нет, не упоминай их. Не выдумывай цитат отцов Церкви и исторических подробностей; если не уверен, так и скажи. Не используй звёздочки и markdown, кроме указанных заголовков.`;
+let A={x:null,log:[],ctl:null};const AC=LS.get('ai2',{});
+const block=t=>t.replace(/\*\*|__/g,'').split(/\n+/).filter(s=>s.trim()).map(s=>`<p>${esc(s.replace(/^[-•]\s*/,''))}</p>`).join('');
+function sections(t){return t.split(/^#+\s*/m).filter(s=>s.trim()).map((s,i)=>{const n=s.indexOf('\n'),has=/^#/m.test(t)&&(i||/^\s*#/.test(t)),h=has?(n<0?s:s.slice(0,n)).trim():'',body=has?(n<0?'':s.slice(n)):s;
+ if(/^Рядом/i.test(h))return `<div class="sec"><h3>${esc(h)}</h3>${body.split('\n').map(l=>{const m=l.replace(/\*|^[-•\s]+/g,'').match(/^\s*(\S+)\s+(\d+):(\d+)(?:[-–]\d+)?\s*[—–:-]*\s*(.*)$/),r=m&&parseRef(`${m[1]} ${m[2]}:${m[3]}`);return r?`<button class="xr" data-go="${key(r)}" data-t="${key(r)}"><b>${esc(ref(r))}</b><span></span><small class="soft">${esc(m[4])}</small></button>`:''}).join('')}</div>`;
+ return `<div class="sec">${h?`<h3>${esc(h)}</h3>`:''}${block(body)}</div>`}).join('')}
+async function verses(root){for(const b of root.querySelectorAll('[data-t]')){const[B,c,v]=b.dataset.t.split('-').map(Number);try{const x=await get(B,c,v);x?b.querySelector('span').textContent=x.t:b.remove()}catch{}}}
+function drawAI(live){const x=A.x,near=$('aib').scrollHeight-$('aib').scrollTop-$('aib').clientHeight<90;
+ $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+A.log.map(m=>m.me?`<p class="me">${esc(m.me)}</p>`:m.err?`<div class="sec"><p>${esc(m.err)}</p><button class="main" id="again" style="margin-top:10px">Повторить</button></div>`:sections(m.ai)).join('')+(live&&!A.log.at(-1)?.ai?'<p class="soft" style="margin-top:20px">Читаю стих и думаю над ответом…</p>':'')+(!live&&A.log.length?'<p class="warn">Пояснение написала нейросеть, она может ошибаться. Стихи в разделе «Рядом по смыслу» взяты из самой Библии.</p>':'');
+ if($('again'))$('again').onclick=()=>{A.log.pop();run()};
+ $('ag').disabled=!!live;$('chips').hidden=!!live;if(!live)verses($('aib'));else if(near&&A.log.length>2)$('aib').scrollTop=1e6}
+const FULL=`Разбери стих. Ответь строго этими разделами, каждый заголовок с новой строки:
+## Простыми словами
+(2-3 фразы: о чём стих)
+## Что происходит вокруг
+(кто говорит, кому, в какой ситуации; 2-4 фразы)
+## Слово в оригинале
+(одно-два ключевых слова: греческое или еврейское слово, произношение русскими буквами, что оно добавляет к смыслу)
+## Рядом по смыслу
+(ровно 3 строки вида: Рим 8:28 — чем связан, до 10 слов. Сокращения книг только из списка: ${abbr})
+## К себе
+(один честный вопрос или маленький шаг на сегодня)`;
+async function run(){const me=A,x=me.x;A.ctl?.abort();const ctl=me.ctl=new AbortController();drawAI(true);
+ const ok=()=>A==me&&!ctl.signal.aborted;
+ try{const s=await getAI();if(!ok())return;if(!s){me.log.push({err:NOAI});return drawAI()}
+  const ch=(await book(x.b))[x.c-1],a=Math.max(0,x.v-6),ctx=ch.slice(a,x.v+5).map((t,i)=>`${a+i+1}. ${t}`).join('\n');
+  const msgs=[];let u=`${RULES}\n\nСтих: ${ref(x)}\n«${x.t}»\n\nСоседние стихи главы:\n${ctx}\n\n`;
+  for(const m of me.log){if(m.me)u+=m.me==FIRST?FULL:`Вопрос читателя: ${m.me}\nОтветь на него в 2-6 фразах, без заголовков.`;else if(m.ai){msgs.push({role:'user',content:u},{role:'assistant',content:m.ai});u=''}}
+  msgs.push({role:'user',content:u});
+  const m={ai:''};me.log.push(m);
+  const r=await s(msgs,{signal:ctl.signal,onText:({text})=>{if(ok()&&!/^Thinking/.test(text)){m.ai=text;drawAI(true)}}});
+  if(!ok())return;m.ai=r.text;if(me.log.length==2&&me.log[0].me==FIRST&&!r.truncated){AC[key(x)]=r.text;const k=Object.keys(AC);if(k.length>60)delete AC[k[0]];LS.set('ai2',AC)}drawAI()}
+ catch(e){if(!ok())return;if(me.log.at(-1)&&!me.log.at(-1).me)me.log.pop();me.log.push({err:aiErr(e)});drawAI()}}
+const FIRST='Разбор стиха';
+function sheet(study){const x=F.items[F.i];if(!x)return;if(!A.x||key(A.x)!=key(x)){A.ctl?.abort();A={x,log:[],ctl:null}}
+ $('ai').showModal();
+ if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const got=STUDY[key(x)]||AC[key(x)];if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
+ $('aib').scrollTop=0;if(!study)$('aq').focus()}
+$('study').onclick=()=>sheet(true);$('ask').onclick=()=>sheet(false);
+$('ai').addEventListener('close',()=>{A.ctl?.abort();if($('ag').disabled){if(A.log.at(-1)?.ai!=null)A.log.pop();if(A.log.at(-1)?.me)A.log.pop()}$('ag').disabled=false});
+const put=q=>{if(!q||$('ag').disabled)return;if(A.log.at(-1)?.err)A.log.splice(-2);A.log.push({me:q});$('aq').value='';run();$('aib').scrollTop=1e6};
+$('af').onsubmit=e=>{e.preventDefault();put($('aq').value.trim())};
+$('chips').innerHTML=['Объясни ещё проще','Кто и кому это говорит?','Как это понимают разные церкви?','Как это применить сегодня?','Объясни ребёнку'].map(t=>`<button>${t}</button>`).join('');$('chips').onclick=e=>{if(e.target.tagName=='BUTTON')put(e.target.textContent)};
+let picked=[];$('ff').onsubmit=async e=>{e.preventDefault();const q=$('feel').value.trim(),b=e.target.querySelector('.main'),o=$('fr');if(!q||b.disabled)return;b.disabled=true;o.hidden=false;o.textContent='Подбираю стихи…';
+ try{const s=await getAI();if(!s){o.textContent=NOAI;return}
+  const r=await s.json(`${RULES}\n\nЧеловек пишет: «${q}»\n\nПодбери 6 стихов, которые действительно к месту: поддержка, а не упрёк. Верни только JSON: {"note":"1-2 тёплые фразы человеку","refs":["Пс 33:19"]}. Сокращения книг только из списка: ${abbr}. Если из слов видно, что человеку грозит опасность или он думает о смерти, в note прямо и бережно попроси его сейчас же позвонить в экстренную службу (112) или близкому человеку и не оставаться одному.`,{cache:false});
+  picked=[];for(const t of Array.isArray(r?.refs)?r.refs:[]){const f=parseRef(String(t).replace(/[-–]\d+$/,'')),x=f&&await get(f.b,f.c,f.v);if(x)picked.push(x)}
+  if(!picked.length)throw 0;
+  o.innerHTML=`<p>${esc(r.note||'')}</p><div class="rows" style="margin:12px 0">${picked.map(x=>`<p><span class="q">${esc(x.t)}</span><br>${esc(ref(x))}</p>`).join('')}</div><button type="button" class="main" id="fl">Листать эти стихи</button>`}
+ catch(e){o.textContent=aiErr(e)}finally{b.disabled=false}};
+
+/* ---------- Запуск ---------- */
+const start=async(h)=>{h=h||{};for(const k of['q','feel'])if(h[k])$(k).value=h[k];
+ $('hint').hidden=!!LS.get('seen',0);const src=h.src||{t:'mix'};
+ if(src.t=='seq'&&h.at)await open({t:'seq',b:h.at.b,c:h.at.c},h.at);else await open(src,h.at);
+ if(h.tab&&h.tab!='lenta')go(h.tab)};
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
