@@ -1,0 +1,206 @@
+"""Набор для иллюстраций «Словолиста». Холст 800x800, на телефоне видна середина: x от 215 до 585.
+Главное держать в x 225..500, y 400..715: выше стоит текст стиха, правее 495 (y 520..715) кнопки, ниже 735 меню.
+Все фигуры: (x, y) точка опоры на земле, s высота в пикселях, flip=1 смотрит влево."""
+import math,random
+W=H=800
+class C:  # состояние одного рисунка
+  n=0;r=random.Random(1);defs=''
+def R(a,b):return C.r.uniform(a,b)
+def F(v):return f'{v:.1f}'.rstrip('0').rstrip('.')
+def uid():C.n+=1;return f'a{C.n}'
+def g(x,y,k,body,flip=0,rot=0,op=1):
+  return f'<g transform="translate({F(x)} {F(y)}){f" rotate({F(rot)})" if rot else ""} scale({F(-k*100) if flip else F(k*100)}e-2 {F(k*100)}e-2)"'+(f' opacity="{op}"' if op!=1 else '')+f'>{body}</g>'
+def P(d,f,x=''):return f'<path d="{d}" fill="{f}" {x}/>'
+def L(d,c,w,x=''):return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {x}/>'
+def O(x,y,r,f,x2=''):return f'<circle cx="{F(x)}" cy="{F(y)}" r="{F(r)}" fill="{f}" {x2}/>'
+def E(x,y,a,b,f,x2=''):return f'<ellipse cx="{F(x)}" cy="{F(y)}" rx="{F(a)}" ry="{F(b)}" fill="{f}" {x2}/>'
+def B(x,y,w,h,f,x2=''):return f'<rect x="{F(x)}" y="{F(y)}" width="{F(w)}" height="{F(h)}" fill="{f}" {x2}/>'
+def mix(a,b,t):
+  p=lambda s:[int(s[i:i+2],16) for i in(1,3,5)];return '#'+''.join(f'{round(u+(v-u)*t):02x}' for u,v in zip(p(a),p(b)))
+dark=lambda c,t=.3:mix(c,'#000000',t)
+light=lambda c,t=.3:mix(c,'#ffffff',t)
+# ---- небо и свет
+def sky(*c):  # цвета сверху вниз
+  i=uid();return f'<defs><linearGradient id="{i}" x2="0" y2="1">'+''.join(f'<stop offset="{F(.85*k/(len(c)-1))}" stop-color="{x}"/>' for k,x in enumerate(c))+f'</linearGradient></defs><rect width="800" height="800" fill="url(#{i})"/>'
+def glow(x,y,r,c,op=.6):
+  i=uid();return f'<defs><radialGradient id="{i}"><stop offset="0" stop-color="{c}" stop-opacity="{op}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient></defs>'+O(x,y,r,f'url(#{i})')
+def sun(x,y,r=36,c='#ffe3a6'):return glow(x,y,r*4.5,c,.55)+O(x,y,r,c)
+def moon(x,y,r=28,c='#fdf0cf'):return glow(x,y,r*4,c,.35)+P(f'M{x+r*.2} {y-r}a{r} {r} 0 1 0 {r*.8} {r*1.3}a{r*.87} {r*.87} 0 0 1 {-r*.8} {-r*1.3}Z',c)
+def stars(n=120,y=470,c='#fff'):return ''.join(O(R(0,W),R(0,y),R(.5,1.8),c,f'opacity="{R(.3,.95):.2f}"') for _ in range(n))
+def star(x,y,r,c='#fff6d8'):
+  return glow(x,y,r*5,c,.5)+P('M'+'L'.join(f'{F(x+math.cos(a*math.pi/4)*(r if a%2==0 else r*.22))} {F(y+math.sin(a*math.pi/4)*(r if a%2==0 else r*.22))}' for a in range(8))+'Z',c)
+def rays(x,y,n=9,r=700,c='#fff1c4',op=.13,a0=0,a1=360,w=5):
+  o=''
+  for k in range(n):
+    a=math.radians(a0+(a1-a0)*k/(n if a1-a0>=360 else max(1,n-1)));d=math.radians(w)
+    o+=f'M{F(x)} {F(y)}L{F(x+r*math.cos(a-d))} {F(y+r*math.sin(a-d))}L{F(x+r*math.cos(a+d))} {F(y+r*math.sin(a+d))}Z'
+  i=uid();return f'<defs><radialGradient id="{i}" gradientUnits="userSpaceOnUse" cx="{F(x)}" cy="{F(y)}" r="{F(r)}"><stop offset="0" stop-color="{c}" stop-opacity="{min(1,op*1.7):.2f}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient></defs>'+P(o,f'url(#{i})')
+def clouds(n=5,y0=380,y1=500,c='#fff',op=.2,size=1):
+  o=''
+  for _ in range(n):
+    x,y,w=R(100,640),R(y0,y1),R(80,190)*size;o+=f'M{F(x)} {F(y)}q{F(w*.2)} -15 {F(w*.45)} -6q{F(w*.25)} -13 {F(w*.55)} 6z'
+  return P(o,c,f'opacity="{op}"')
+def storm(x,y,s=200,c='#2b2d47'):  # тяжёлая туча
+  return ''.join(E(x+dx*s,y+dy*s,a*s,b*s,c) for dx,dy,a,b in[(-.7,.02,.42,.17),(-.3,-.1,.42,.25),(.15,-.14,.46,.28),(.6,-.02,.45,.2),(0,.08,.85,.15)])
+def rain(n=110,y0=300,y1=720,c='#cfe0ff',op=.35):
+  d=''
+  for _ in range(n):x,y,l=R(0,W),R(y0,y1),R(14,34);d+=f'M{F(x)} {F(y)}l{F(-l*.25)} {F(l)}'
+  return L(d,c,1.4,f'opacity="{op}"')
+def bolt(x,y,s,c='#fff3c0'):return glow(x,y+s/2,s*.8,c,.35)+g(x,y,s/100,P('M6 0L-14 46H0L-10 100L22 34H6L18 0Z',c))
+def rainbow(x,y,r,w=9,op=.75):
+  return ''.join(f'<path d="M{x-r+k*w} {y}a{r-k*w} {r-k*w} 0 0 1 {2*(r-k*w)} 0" fill="none" stroke="{c}" stroke-width="{w}" opacity="{op}"/>' for k,c in enumerate(['#e8604c','#f09a4a','#f6d365','#7fbf7a','#5aa7d6','#7d6fc4']))
+# ---- земля и вода
+def hills(y,a,c,step=140):
+  d=f'M-20 {H}';px,py=-20,y+R(-a,a);d+=f'V{F(py)}';x=step*.6
+  while x<W+step*2:ny=y+R(-a,a);d+=f'Q{F(px)} {F(py)} {F((px+x)/2)} {F((py+ny)/2)}';px,py=x,ny;x+=step
+  return P(d+f'V{H}Z',c)
+def ground(y,c):return P(f'M0 {y}Q200 {y-10} 400 {y}T800 {y-4}V800H0Z',c)
+def peak(x,y,w,h,c,li=None,snow=None):
+  li=li or light(c,.18)
+  o=P(f'M{x-w} {y}L{x-w*.42} {y-h*.5}L{x} {y-h}L{x+w*.44} {y-h*.46}L{x+w} {y}Z',c)+P(f'M{x-w} {y}L{x-w*.42} {y-h*.5}L{x} {y-h}L{x-w*.08} {y-h*.55}L{x-w*.2} {y}Z',li)
+  if snow:o+=P(f'M{x} {y-h}l{-w*.2} {h*.24}l{w*.11} {-h*.03}l{w*.07} {h*.08}l{w*.1} {-h*.1}l{w*.1} {h*.03}Z',snow)
+  return o
+def range_(y,h,c,n=6,li=None,snow=None):
+  return ''.join(peak(800/n*i+R(-30,30),y+30,(hh+30)*R(.9,1.2),hh+30,c,li,snow) for i in range(n+1) for hh in[h*R(.62,1)])
+def water(y,c,x=None,gl='#fff',n=16,h=None):  # x: дорожка света
+  o=B(0,y,W,(h or H-y),c)
+  if x is not None:
+    for i in range(n):w=R(16,74)*(1+i*.06);o+=B(x-w/2+R(-14,14),y+5+i*9,w,2.6,gl,f'rx="1.3" opacity="{max(.08,.7-i*.036):.2f}"')
+  return o
+def waves(y,c,a=12,step=70,foam=None):
+  d=f'M-40 {H}V{y}'
+  x=-40
+  while x<W+step:d+=f'q{step*.3} {-a} {step*.55} {-a*.2}q{step*.2} {a*.9} {step*.45} {a*.2}';x+=step
+  o=P(d+f'V{H}Z',c)
+  if foam:o+=L(d[d.index('V')+len(str(y))+1:] and f'M-40 {y}'+d[d.index('q'):],foam,2,'opacity=".55"')
+  return o
+def river(x,y0,y1,w0,w1,c,bend=60):return P(f'M{x-w0} {y0}C{x+bend} {y0+(y1-y0)*.35} {x-bend-w1} {y0+(y1-y0)*.6} {x-w1} {y1}H{x+w1}C{x-bend+w1} {y0+(y1-y0)*.6} {x+bend+w0*2} {y0+(y1-y0)*.35} {x+w0} {y0}Z',c)
+def road(x,y0,y1,w1,c,bend=50):return river(x,y0,y1,2,w1,c,bend)
+def rocks(x,y,s,c,n=5):return ''.join(P(f'M{F(a-w)} {y}l{F(w*.3)} {F(-h*.8)}l{F(w*.6)} {F(-h*.2)}l{F(w*.7)} {F(h*.45)}l{F(w*.4)} {F(h*.55)}Z',c if i%2 else light(c,.08)) for i in range(n) for a,w,h in[(x+R(-s,s),R(.15,.35)*s,R(.2,.5)*s)])
+# ---- растения
+def palm(x,y,s,c='#1d1420'):
+  return g(x,y,s/100,L('M0 0Q-7 -50 5 -88',c,6)+L('M5 -88q-24 -18 -40 8M5 -88q-14 -30 -34 -16M5 -88q24 -20 40 6M5 -88q14 -30 34 -16M5 -88q-4 13 -17 24M5 -88q8 10 20 22',c,4.6))
+def tree(x,y,s,c='#2c5138',trunk='#3a241c',fruit=None):
+  o=L('M0 2C2 -20 -2 -30 0 -48M0 -30Q-12 -40 -18 -50M0 -34Q12 -42 16 -54',trunk,6)
+  for a,b,r in[(-20,-56,17),(18,-58,18),(-8,-74,20),(12,-78,17),(0,-58,20),(-28,-66,12),(30,-68,12)]:o+=O(a,b,r,c)
+  for a,b,r in[(-12,-80,12),(-24,-62,9),(6,-70,10)]:o+=O(a,b,r,light(c,.13))
+  if fruit:o+=''.join(O(a,b,2.6,fruit) for a,b in[(-20,-52),(-6,-62),(10,-54),(22,-64),(-14,-76),(6,-80),(28,-58),(-30,-66)])
+  return g(x,y,s/100,o)
+def olive(x,y,s,c='#5c6b4a',trunk='#3b2a22'):
+  return g(x,y,s/100,P('M-9 0Q-3 -18 -12 -34L-4 -30L0 -46L5 -28L16 -40Q5 -20 11 0Z',trunk)+''.join(E(a,b,r,r*.7,k) for a,b,r,k in[(-20,-48,20,c),(20,-52,22,c),(0,-64,24,c),(-10,-70,13,light(c,.14)),(16,-60,10,light(c,.14))]))
+def cypress(x,y,s,c='#1d2a26'):return g(x,y,s/100,P('M0 0C-20 -28 -8 -82 0 -100C8 -82 20 -28 0 0Z',c)+P('M0 -3C-17 -28 -7 -80 0 -100Z',light(c,.13)))
+def bush(x,y,s,c):return ''.join(O(x+a*s,y-b*s,r*s,k) for a,b,r,k in[(-.4,.2,.28,c),(.4,.2,.3,c),(0,.35,.38,c),(-.12,.42,.2,light(c,.12))])
+def grass(y,c,n=170,h=(12,30),x0=0,x1=W):
+  d=''
+  for _ in range(n):x,k=R(x0,x1),R(*h);d+=f'M{F(x)} {y}q{F(R(-4,4))} {F(-k*.6)} {F(R(-9,9))} {F(-k)}'
+  return L(d,c,2)
+def wheat(y,c='#d8a548',n=150,h=(50,100),x0=0,x1=W):
+  o=''
+  for i in range(n):
+    x,k,l=R(x0,x1),R(*h),R(-9,9);q=c if i%3 else dark(c,.25);o+=L(f'M{F(x)} {y}q0 {F(-k/2)} {F(l)} {F(-k)}',dark(q,.2),2)+E(x+l,y-k-6,3.2,10,q,f'transform="rotate({F(l*2)} {F(x+l)} {F(y-k)})"')
+  return o
+def flowers(y,cs,n=40,x0=0,x1=W,h=(8,26)):
+  o=''
+  for i in range(n):x,k=R(x0,x1),R(*h);o+=L(f'M{F(x)} {y}v{F(-k)}','#33502f',1.6)+O(x,y-k,R(2.2,4),cs[i%len(cs)])
+  return o
+# ---- люди: без лиц, силуэт и складки
+SKIN='#c98f68'
+def person(x,y,s,robe='#7d3b34',scarf='#e9d7b5',pose='stand',flip=0,skin=SKIN,staff='#2b1a12',belt=None,op=1):
+  """pose: stand walk staff raise pray kneel bow sit point hold carry sleep"""
+  belt=belt or dark(robe,.35);sh=dark(robe,.22);o=''
+  def head(a,b,k=1):
+    return O(a,b,8.2*k,skin)+(g(a,b,k,P('M-9.500 3Q-11.500 -12 0 -12Q11 -12 9 1Q7 -5 2 -6.500Q-4 -6 -5 4Q-6 14 -12 18Q-11 10 -9.500 3Z',scarf)) if scarf else P(f'M{a-8.6} {b+1}a8.800 8.800 0 0 1 17 -3q-6 -3 -9 -3q-5 1 -8 6z','#2a1a14'))
+  body='M-16 0C-17 -30 -13 -60 -9 -75Q0 -83 9 -75C13 -60 17 -30 17 0Q0 4 -16 0Z';fold='M3 -78Q9 -76 9 -75C13 -60 17 -30 17 0Q10 2 4 2Q8 -40 3 -78Z'
+  arm=lambda d,w=7:L(d,light(robe,.07),w)
+  if pose in('stand','staff','raise','pray','point','hold','carry'):
+    o=P(body,robe)+P(fold,sh)+B(-13,-48,26.500,4,belt)
+    if pose=='carry':o=P('M-30 -84L-6 -92L-2 -56L-24 -46Z','#6b4a2c')+L('M-31 -80L-3 -88M-29 -68L-3 -77M-26 -56L-3 -65','#3d2817',2)+o
+    if pose=='raise':o+=arm('M-7 -70Q-18 -80 -21 -100')+arm('M7 -70Q18 -80 21 -100')+O(-21,-103,3.4,skin)+O(21,-103,3.4,skin)
+    elif pose=='staff':o+=L('M21 3V-98',staff,3)+arm('M6 -68Q14 -58 20 -60')+O(21,-61,3.4,skin)
+    elif pose=='point':o+=arm('M6 -69Q18 -70 31 -76')+O(34,-77,3.3,skin)
+    elif pose=='pray':o+=arm('M6 -66Q12 -54 14 -64')+O(15,-67,3.6,skin)
+    elif pose=='hold':o+=arm('M6 -68Q12 -56 20 -56')+O(22,-56,3.3,skin)
+    else:o+=arm('M7 -70Q13 -56 10 -42')+O(10,-39,3.2,skin)
+    o+=head(1,-87)
+  elif pose=='walk':
+    o=P('M-20 0C-17 -30 -10 -58 -5 -75Q3 -82 11 -74C14 -56 15 -32 20 0Q10 3 6 -3Q0 4 -20 0Z',robe)+P('M6 -78Q12 -76 11 -74C14 -56 15 -32 20 0Q10 3 6 -3Q9 -40 6 -78Z',sh)+B(-10,-47,24,4,belt)
+    o+=L('M27 3L22 -92',staff,3)+arm('M8 -68Q16 -56 23 -60')+O(24,-61,3.4,skin)+head(5,-87)
+  elif pose=='kneel':
+    o=P('M-27 0Q-29 -13 -11 -17Q-10 -40 -4 -52Q4 -59 11 -51Q15 -28 17 0Z',robe)+P('M5 -56Q11 -53 11 -51Q15 -28 17 0H6Q11 -30 5 -56Z',sh)+arm('M7 -45Q15 -38 22 -47')+O(23,-50,3.5,skin)+head(4,-64)
+  elif pose=='bow':
+    o=P('M-34 0Q-38 -22 -16 -26Q6 -26 20 -8L30 -2V0Z',robe)+P('M-34 0Q-20 -12 20 -8L30 -2V0Z',sh)+head(25,-8,.95)
+  elif pose=='sit':
+    o=P('M-18 0Q-20 -12 -11 -16Q-11 -38 -6 -50Q2 -57 9 -50Q12 -34 12 -20Q28 -20 29 -4L30 0Z',robe)+P('M3 -54Q9 -52 9 -50Q12 -34 12 -20Q28 -20 29 -4L30 0H8Q8 -30 3 -54Z',sh)+arm('M5 -44Q13 -32 21 -26')+O(23,-25,3.3,skin)+head(2,-62)
+  elif pose=='sleep':
+    o=P('M-48 0Q-50 -14 -30 -15Q0 -22 22 -13Q36 -10 36 0Z',robe)+P('M-48 0Q-20 -8 36 -4V0Z',sh)+O(40,-8,8,skin)+P('M33 -12Q40 -22 49 -11Q46 -5 40 -13Q36 -13 33 -12Z',scarf or '#2a1a14')
+  return g(x,y,s/100,o,flip,0,op)
+def baby(x,y,s,c='#efe2c6'):return g(x,y,s/100,P('M-40 0Q-46 -30 0 -32Q30 -32 34 -14Q34 0 20 0Z',c)+L('M-26 -26L-8 -1M-6 -31L12 -1',dark(c,.15),4)+O(30,-20,15,SKIN))
+def crowd(x0,x1,y,s,n=9,cs=('#6d3a38','#3e4a68','#7a6236','#4b5b45','#5c3d5e'),pose='stand',flip=0):
+  return ''.join(person(x0+(x1-x0)*i/max(1,n-1)+R(-4,4),y+R(-5,5),s*R(.88,1.06),cs[i%len(cs)],['#e6d3b0','#cdb48c','#d9c7c0','#b7a68c'][i%4],pose,flip) for i in range(n))
+def angel(x,y,s,c='#fff3d2',flip=0):
+  return glow(x,y-s*.55,s*1.1,'#ffeebb',.55)+g(x,y,s/100,P('M-6 -72C-40 -110 -58 -70 -46 -22C-34 -36 -20 -44 -8 -48Z',light(c,.4),'opacity=".9"')+P('M6 -72C40 -110 58 -70 46 -22C34 -36 20 -44 8 -48Z',light(c,.4),'opacity=".9"')+P('M-15 0C-15 -30 -12 -60 -8 -75Q0 -82 8 -75C12 -60 15 -30 15 0Z',c)+P('M2 -78Q8 -76 8 -75C12 -60 15 -30 15 0H5Q8 -40 2 -78Z',dark(c,.1))+O(0,-87,8,'#e8c39a')+P('M-8.500 -86a8.500 8.500 0 0 1 17 0q-3 -5 -8.500 -5t-8.500 5z','#c99a52'),flip)
+# ---- животные, смотрят вправо
+def sheep(x,y,s,c='#efe6d6',flip=0,face='#3a2a26'):
+  return g(x,y,s/100,L('M-22 -20V0M-10 -20V0M14 -20V0M25 -20V0',face,7)+''.join(O(a,b,r,c) for a,b,r in[(-26,-42,18),(-8,-52,20),(12,-52,20),(27,-42,17),(-14,-32,18),(12,-32,19)])+''.join(O(a,b,r,light(c,.4)) for a,b,r in[(-10,-58,10),(10,-58,9),(-26,-48,8)])+E(44,-50,13,9,face,'transform="rotate(28 44 -50)"')+E(33,-58,8,4,face,'transform="rotate(-20 33 -58)"')+O(34,-60,8,c),flip)
+def ram(x,y,s,c='#d9cbb2',flip=0):return g(x,y,s/100,L('M-22 -22V0M-10 -22V0M14 -22V0M25 -22V0','#3a2a26',7)+E(0,-40,36,20,c)+O(28,-52,14,c)+E(43,-58,13,9,'#5a4236','transform="rotate(30 43 -58)"')+L('M36 -68q-18 -8 -20 8q2 14 14 8','#8a6a42',6),flip)
+def camel(x,y,s,c='#a9744a',flip=0,load=None):
+  d=dark(c,.22);o=L('M-22 -45L-25 0M20 -45L17 0',d,6)+L('M-28 -45L-32 0M27 -45L27 0',c,6.5)+P('M-38 -48Q-38 -66 -20 -66Q-8 -98 8 -67Q26 -66 34 -56L30 -38Q0 -34 -30 -38Q-38 -40 -38 -48Z',c)+L('M29 -52Q48 -44 48 -84',c,10)+P('M42 -86Q46 -95 56 -91L68 -86Q70 -80 62 -79L48 -78Z',c)+L('M46 -90l-2 -6',c,3)+L('M-38 -56Q-44 -46 -42 -36',d,3)
+  if load:o+=P('M-24 -68Q-6 -78 14 -68L18 -42Q-4 -36 -26 -42Z',load)+P('M-26 -54L18 -54L18 -48L-26 -48Z',light(load,.35))
+  return g(x,y,s/100,o,flip)
+def donkey(x,y,s,c='#7b6a62',flip=0,load=None):
+  d=dark(c,.22);o=L('M-22 -34L-24 0M20 -34L18 0',d,7)+L('M-29 -34L-31 0M27 -34L28 0',c,7)+P('M-36 -44Q-34 -62 -12 -60Q14 -56 30 -64L34 -40Q0 -28 -32 -34Z',c)+P('M24 -58L38 -86L52 -82L66 -66Q66 -58 58 -59L46 -66L36 -44Z',c)+P('M40 -84L34 -104L44 -98L47 -83Z',c)+L('M-36 -50Q-44 -40 -41 -24',d,3)
+  if load:o+=P('M-20 -62Q-2 -72 14 -61L18 -38Q-2 -32 -22 -38Z',load)
+  return g(x,y,s/100,o,flip)
+def ox(x,y,s,c='#6e4530',flip=0):
+  d=dark(c,.22);return g(x,y,s/100,L('M-26 -34V0M22 -34V0',d,8)+L('M-36 -34V0M32 -34V0',c,8.500)+P('M-46 -56Q-44 -74 -18 -72Q12 -82 34 -72L46 -56Q44 -34 30 -32Q-10 -24 -40 -34Z',c)+P('M36 -72L58 -76Q72 -66 72 -52Q64 -46 56 -52L42 -52Z',c)+L('M52 -76Q50 -90 62 -92M58 -75Q66 -84 74 -80','#eadfc8',4)+L('M-46 -60Q-54 -46 -50 -26',d,3),flip)
+def lion(x,y,s,c='#c08a45',flip=0):
+  m='#7d4a22';return g(x,y,s/100,L('M-26 -30L-30 0M18 -30L18 0',dark(c,.22),9)+L('M-34 -30L-40 0M28 -30L31 0',c,9)+P('M-46 -46Q-40 -62 -14 -58L24 -62L34 -34Q-10 -22 -42 -30Z',c)+L('M-45 -46Q-62 -44 -60 -64',c,4)+O(-60,-67,5,m)+O(36,-60,24,m)+O(42,-60,14,c)+E(52,-56,9,7,light(c,.15))+O(57,-58,2.600,'#3a1f12'),flip)
+def bird(x,y,s,c='#fff',flip=0):return g(x,y,s/100,P('M-50 6Q-20 -4 -6 4Q-30 -40 -44 -52Q-4 -44 14 -4Q18 -34 40 -52Q38 -20 26 2Q40 0 50 8Q40 10 34 14Q10 26 -14 16Q-34 18 -50 6Z',c),flip)
+def dove(x,y,s,flip=0,twig=1):return bird(x,y,s,'#ffffff',flip)+(g(x,y,s/100,L('M50 9q12 6 22 2','#4c7a45',3)+E(62,6,6,3,'#5f9a54')+E(70,14,6,3,'#5f9a54'),flip) if twig else '')
+def birds(x,y,n,s=26,c='#2a2036'):
+  d=''
+  for _ in range(n):a,b,k=x+R(-90,90),y+R(-45,45),s*R(.6,1.1)/2;d+=f'M{F(a-k)} {F(b-k*.4)}q{F(k*.6)} {F(-k*.3)} {F(k)} {F(k*.4)}q{F(k*.4)} {F(-k*.7)} {F(k)} {F(-k*.4)}'
+  return L(d,c,2.4)
+def fish(x,y,s,c='#f0c78a',flip=0,rot=0):return g(x,y,s/100,P('M-26 0Q0 -30 42 0Q0 30 -26 0L-50 -20Q-42 0 -50 20Z',c)+O(26,-4,3,'#20303e')+L('M8 -12Q14 0 8 12',dark(c,.25),2.500),flip,rot)
+def whale(x,y,s,c='#31506b',flip=0):return g(x,y,s/100,P('M-60 -10Q-40 -52 20 -46Q66 -40 70 -6Q50 14 0 12Q-40 12 -60 -10L-78 -34Q-92 -30 -98 -44Q-82 -46 -76 -38Q-74 -52 -60 -54Q-60 -38 -70 -30Z',c)+P('M70 -6Q50 14 0 12Q-30 12 -46 2Q20 8 70 -6Z',light(c,.45))+O(52,-16,3,'#fff'),flip)
+def snake(x,y,s,c='#7fa04a'):return g(x,y,s/100,L('M-40 0Q-20 -22 0 -4T36 -12Q46 -22 34 -34Q22 -42 28 -56',c,8)+E(32,-62,9,6,c,'transform="rotate(-20 32 -62)"')+O(35,-64,1.500,'#1b1b12')+L('M40 -64l9 -3m-4 1l5 3','#d8433a',1.500))
+# ---- дома и вещи
+def tent(x,y,s,c='#c98a55',flip=0):return g(x,y,s/100,P('M-90 0L-14 -86L70 -76L130 0Z',dark(c,.55))+P('M-90 0L-14 -86L18 0Z',c)+P('M-34 0L-14 -86L-2 0Z','#1d0f10')+L('M-14 -86L-14 -96M70 -76L74 -88',dark(c,.6),4)+L('M-40 -57L-14 -86L70 -76',light(c,.25),2.500),flip)
+def house(x,y,w,h,c='#c9a77c',lit=None,dome=0):
+  o=B(x,y-h,w,h,c)+B(x+w*.62,y-h,w*.38,h,dark(c,.15))+B(x-3,y-h-6,w+6,7,light(c,.12))
+  if dome:o+=P(f'M{F(x+w*.2)} {F(y-h-5)}a{F(w*.3)} {F(w*.3)} 0 0 1 {F(w*.6)} 0Z',light(c,.12))
+  if lit:o+=P(f'M{F(x+w*.24)} {F(y-h*.45)}v{F(-h*.16)}a{F(w*.09)} {F(w*.09)} 0 0 1 {F(w*.18)} 0v{F(h*.16)}Z',lit)
+  return o
+def city(x0,x1,y,c='#b98f63',h=(40,95),lit='#ffd27a'):
+  o='';x=x0
+  while x<x1:w=R(34,60);k=R(*h);o+=house(x,y,w,k,mix(c,'#000000' if R(0,1)>.5 else '#ffffff',R(0,.12)),lit if R(0,1)>.3 else None,R(0,1)>.68);x+=w+R(-4,3)
+  return o
+def wall(x0,x1,y,h,c='#b08a60'):
+  o=B(x0,y-h,x1-x0,h,c);x=x0
+  while x<x1:o+=B(x,y-h-12,14,13,c);x+=24
+  for r in range(1,int(h/16)):o+=''.join(B(x0+k*34+(r%2)*17,y-h+r*16,22,2,dark(c,.18)) for k in range(int((x1-x0-20)/34)))
+  return o
+def ziggurat(x,y,w,n=6,c='#b0794c',step=34):
+  o=''
+  for i in range(n):k=w*(1-i/(n+1.2));o+=B(x-k/2,y-step*(i+1),k,step+1,mix(c,'#ffffff',i*.04))+B(x+k*.16,y-step*(i+1),k*.34,step+1,dark(c,.2))+B(x-k/2-3,y-step*(i+1)-4,k+6,5,light(c,.2))
+  return o+P(f'M{x-w*.07} {y}L{x-w*.02} {y-step*n}H{x+w*.02}L{x+w*.07} {y}Z',light(c,.28))
+def pyramid(x,y,w,h,c='#d0a467'):return P(f'M{x-w} {y}L{x} {y-h}L{x+w} {y}Z',c)+P(f'M{x} {y-h}L{x+w} {y}H{x+w*.25}Z',dark(c,.28))
+def altar(x,y,s,c='#8c7a6b',fire=1):
+  o=''.join(B(a,b,w,16,k,'rx="4"') for a,b,w,k in[(-44,-16,30,c),(-13,-16,32,dark(c,.12)),(20,-16,26,c),(-38,-32,34,dark(c,.12)),(-3,-32,40,light(c,.08)),(-42,-48,28,light(c,.08)),(-13,-48,30,c),(18,-48,24,dark(c,.12))])
+  return g(x,y,s/60,o)+(fire_(x,y-s*.78,s*.95) if fire else '')
+def fire_(x,y,s):return glow(x,y-s*.4,s*1.7,'#ffb347',.6)+g(x,y,s/100,L('M-26 0L22 -10M-22 -10L26 0','#3b2216',8)+P('M-24 -4Q-34 -34 -12 -56Q-10 -42 -4 -44Q-8 -76 10 -100Q10 -74 22 -60Q34 -34 22 -4Z','#f0762b')+P('M-12 -4Q-18 -26 -4 -42Q0 -32 4 -36Q4 -52 10 -62Q20 -34 12 -4Z','#ffd15c'))
+def smoke(x,y,h,c='#efe3d4',op=.35):return L(f'M{x} {y}q-16 {-h*.2} 2 {-h*.38}t0 {-h*.34}t6 {-h*.28}',c,12,f'opacity="{op}"')+L(f'M{x+5} {y}q14 {-h*.22} 0 {-h*.4}t4 {-h*.5}',c,6,f'opacity="{op}"')
+def well(x,y,s):return g(x,y,s/100,E(0,-44,40,13,'#1c2532')+P('M-40 -44A40 13 0 0 0 40 -44V-8A40 13 0 0 1 -40 -8Z','#9c8672')+P('M-40 -44A40 13 0 0 0 40 -44L46 -46A46 17 0 0 1 -46 -46Z','#c2ab92')+L('M-26 -30v10M-4 -26v12M18 -28v10M-14 -14v10M8 -12v10','#6d5a4b',2)+L('M-34 -46V-100M34 -46V-100M-42 -98H42','#4a3020',5)+L('M0 -98V-52','#c7a878',2)+P('M-8 -58H8L6 -44H-6Z','#6b4629'))
+def jar(x,y,s,c='#b0633d'):return g(x,y,s/100,P('M-16 -100H16L12 -84Q38 -66 32 -34Q26 -8 14 0H-14Q-26 -8 -32 -34Q-38 -66 -12 -84Z',c)+P('M6 -84H12Q38 -66 32 -34Q26 -8 14 0H4Q22 -30 6 -84Z',dark(c,.22))+L('M-31 -50Q0 -42 33 -50',light(c,.3),4))
+def ark(x,y,s,c='#7a4e30',flip=0):
+  o=P('M-150 -46Q-140 0 -100 6H96Q142 2 156 -52Q100 -34 0 -34T-150 -46Z',c)+P('M-118 -36H112L104 -78H-108Z',light(c,.1))+P('M-122 -78L-92 -104H90L116 -78Z',dark(c,.3))+L('M-136 -26Q0 -12 142 -30M-124 -10Q0 2 128 -12',dark(c,.28),3)
+  o+=''.join(B(a,-68,16,16,'#ffd98a','rx="2"') for a in(-84,-44,-4,36,76));return g(x,y,s/110,o,flip)
+def boat(x,y,s,sail='#f4e3c4',flip=0):return g(x,y,s/100,P('M4 -14V-96L56 -24Z',sail)+P('M0 -14V-82L-30 -24Z',dark(sail,.2))+P('M-46 -14H74Q66 10 44 12H-24Q-40 8 -46 -14Z','#4a2a1e')+P('M-46 -14H74L72 -8H-45Z','#8a5a3a'),flip)
+def ladder(x0,y0,x1,y1,w0,w1,n=16,c='#ffe9b0'):
+  o=L(f'M{x0-w0} {y0}L{x1-w1} {y1}M{x0+w0} {y0}L{x1+w1} {y1}',c,3)
+  for i in range(1,n):t=1-(1-i/n)**1.5;w=w0+(w1-w0)*t;a=x0+(x1-x0)*t;b=y0+(y1-y0)*t;o+=L(f'M{F(a-w)} {F(b)}H{F(a+w)}',c,F(3-2*t))
+  return o
+def basket(x,y,s,c='#a87a45',fill=None):return g(x,y,s/60,(''.join(O(a,b,9,fill) for a,b in[(-20,-38),(-6,-44),(10,-43),(22,-37)]) if fill else '')+P('M-36 -36H36L26 0H-26Z',c)+L('M-34 -26H33M-31 -15H30M-18 -36L-14 0M0 -36V0M18 -36L14 0',dark(c,.28),2.500))
+def scroll(x,y,s):return g(x,y,s/100,B(-60,-80,120,70,'#f1e2bd')+L('M-44 -64H40M-44 -52H44M-44 -40H30M-44 -28H42','#8a6b43',3)+''.join(B(a-6,-90,12,90,'#7a4e2c','rx="5"') for a in(-62,62)))
+def crown(x,y,s,c='#f3c64f'):return g(x,y,s/60,P('M-40 0L-46 -42L-22 -20L0 -56L22 -20L46 -42L40 0Z',c)+B(-40,-6,80,10,dark(c,.2))+O(0,-58,5,'#e0584a')+O(-46,-44,4,'#5aa7d6')+O(46,-44,4,'#5aa7d6'))
+def sword(x,y,s,rot=0,c='#e8edf5'):return g(x,y,s/100,P('M-5 -22L-4 -92L0 -100L4 -92L5 -22Z',c)+B(-16,-24,32,5,'#c99a3a')+B(-3,-20,6,20,'#6b3f22'),0,rot)

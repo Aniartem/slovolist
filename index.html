@@ -26,7 +26,7 @@ h1,h2,h3,p{margin:0}h1{font:600 34px/1.08 Spectral,Georgia,serif}h2{font:600 23p
 #lenta{position:fixed;inset:0;background:#1a1440;color:#fff}
 #feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}#feed::-webkit-scrollbar{display:none}#feed:focus{outline:0}
 .slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#1a1440}
-.pic{position:absolute;inset:0}.pic svg{display:block;width:100%;height:100%}
+.pic{position:absolute;inset:0}.pic svg,.pic img{display:block;width:100%;height:100%}.pic img{object-fit:cover;object-position:50% 100%}.art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0c08246b,#0c082447 45%,#0c082400 66%)}.wpic{display:block;width:calc(100% + 40px);height:210px;margin:-18px -20px 18px;object-fit:cover;object-position:50% 82%}
 .on .pic{animation:live 16s ease-out both}@keyframes live{to{transform:scale(1.07)}}
 .long .pic::after{content:"";position:absolute;inset:0;background:#0c082480}
 .text{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--t) + 122px) max(24px,calc(50% - 330px)) calc(var(--nav) + 250px)}
@@ -106,7 +106,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(680px,
 <dialog id="pick" aria-labelledby="pt"><div class="dh"><button id="pb" aria-label="Назад">‹</button><h2 id="pt"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="pk"></div></dialog>
 <div id="toast" role="status" hidden></div>
 
-<script src="index.js"></script><script src="studies.js"></script><script src="chapters.js"></script>
+<script src="index.js"></script><script src="studies.js"></script><script src="chapters.js"></script><script src="pics.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -155,6 +155,10 @@ function scene(kind,seed,W,H=800){
  else{o+=hill(598,24,120,p[3])+hill(646,18,140,p[4]);for(let i=0;i<Math.max(4,W/85);i++){const x=W*R(.03,W>700?.95:.66),h=R(52,112),y=R(682,706);o+=`<path d="M${x} ${y}C${x-h*.2} ${y-h*.3} ${x-h*.08} ${y-h*.8} ${x} ${y-h}C${x+h*.08} ${y-h*.8} ${x+h*.2} ${y-h*.3} ${x} ${y}Z" fill="#23122e"/><path d="M${x} ${y-3}C${x-h*.18} ${y-h*.3} ${x-h*.07} ${y-h*.8} ${x} ${y-h}Z" fill="#57294c"/>`}o+=hill(700,12,130,p[5])}
  return o+'</svg>'}
 const paint=(el,k,seed)=>{const r=el.getBoundingClientRect(),h=r.height||400,w=r.width||360;el.innerHTML=scene(k,seed,Math.round(Math.max(330,800*w/h)))};
+// Своя иллюстрация к главе, если она уже нарисована (pics.js), иначе обычный пейзаж
+const picOf=(b,c,v)=>{const l=PICS[b+'-'+c];if(!l)return null;let n=l[0];for(const k of l)if(k<=v)n=k;return `pics/${b}-${c}-${n}.svg`};
+const paintV=(el,x,seed)=>{const u=picOf(x.b,x.c,x.v),old=()=>{el.classList.remove('art');paint(el,kindOf(x),seed)};if(!u)return old();
+ el.classList.add('art');el.innerHTML='<img alt="">';const i=el.firstChild;i.onerror=old;i.src=u};
 
 /* ---------- Текст Библии ---------- */
 const cache={};
@@ -205,7 +209,7 @@ let W=null,w0=0;
 async function whole(b,c,v){let vs;try{vs=await chapter(b,c)}catch{return toast('Не удалось загрузить главу. Проверьте интернет.')}
  const n=BOOKS[b][4].length,ab=CHAP[b+'-'+c],w=$('wb'),way=(k,t)=>`<button class="main" data-ch="${b}-${k}-0">${t}</button>`;W=b+'-'+c;
  $('wt').textContent=ref({b,c,v:1}).replace(/:1$/,'');
- w.innerHTML=(ab?`<div class="sec"><h3>О чём эта глава</h3><p>${esc(ab[0])}</p></div>`:'')+vs.map(x=>`<button class="vs${x.v==v?' now':''}" data-go="${key(x)}"><b>${x.v}</b>${esc(x.t)}</button>`).join('')+`<div class="ways">${c>1?way(c-1,'Глава '+(c-1)):'<span></span>'}${c<n?way(c+1,'Глава '+(c+1)):''}</div>`;
+ w.innerHTML=(PICS[b+'-'+c]?`<img class="wpic" alt="" src="${picOf(b,c,v||1)}" onerror="this.remove()">`:'')+(ab?`<div class="sec"><h3>О чём эта глава</h3><p>${esc(ab[0])}</p></div>`:'')+vs.map(x=>`<button class="vs${x.v==v?' now':''}" data-go="${key(x)}"><b>${x.v}</b>${esc(x.t)}</button>`).join('')+`<div class="ways">${c>1?way(c-1,'Глава '+(c-1)):'<span></span>'}${c<n?way(c+1,'Глава '+(c+1)):''}</div>`;
  if(!$('whole').open)$('whole').showModal();
  const now=w.querySelector('.now');w.scrollTop=now?now.offsetTop-w.offsetTop-w.clientHeight/3:0;w0=w.scrollTop}
 $('wb').onscroll=()=>{const w=$('wb');if(!W)return;const[b,c]=W.split('-').map(Number),end=w.scrollTop>40&&w.scrollHeight-w.scrollTop-w.clientHeight<60;let ch=false;
@@ -222,10 +226,10 @@ async function more(){
   else if(F.src.t=='seq'){let{b,c}=l;if(++c>BOOKS[b][4].length){b++;c=1}if(b<BOOKS.length)add=await chapter(b,c)}
   if(g==gen&&add.length){F.items.push(...add);feed.insertAdjacentHTML('beforeend',add.map(()=>'<section class="slide"></section>').join(''))}
  }catch{}busy=false}
-function fill(i){const el=feed.children[i],x=F.items[i];if(!el||!x||el.firstChild)return;const n=x.t.length,k=kindOf(x);
- el.className='slide'+(n>210?' long':n>110?' m':'')+(n>430?' xl':'');el.style.setProperty('--cap',PAL[k][6]);
+function fill(i){const el=feed.children[i],x=F.items[i];if(!el||!x||el.firstChild)return;const n=x.t.length,k=kindOf(x),art=picOf(x.b,x.c,x.v);
+ el.className='slide'+(n>210?' long':n>110?' m':'')+(n>430?' xl':'');el.style.setProperty('--cap',art?'#ffdf95':PAL[k][6]);
  el.innerHTML=`<div class="pic"></div><div class="text${n>430?' over':''}"><div>${F.src.t=='seq'&&x.v==1?`<p class="chap">${esc(name(x.b))}, глава ${x.c}</p>`:''}<p class="verse">${esc(x.t)}</p><p class="ref">${esc(ref(x))}</p><button class="whole" data-ch="${key(x)}">Глава целиком</button></div></div>`;
- paint(el.firstChild,k,x.b*10007+x.c*101+x.v)}
+ paintV(el.firstChild,x,x.b*10007+x.c*101+x.v)}
 function show(i){if(i==F.i||!F.items[i])return;const old=F.i;F.i=i;
  for(let k=i-1;k<=i+2;k++)fill(k);
  for(const k of[old-1,old,old+1,old+2])if(k>=0&&(k<i-2||k>i+3)&&feed.children[k])feed.children[k].innerHTML='';
@@ -270,7 +274,7 @@ function draw(){
   <button class="day" id="vd"><span class="pic" style="position:absolute"></span><span>Стих дня</span><span class="v">${esc(x.t)}</span><span>${esc(ref(x))}</span></button>
   ${p?`<div class="rows"><div class="row"><div><b>Продолжить чтение</b><small>${esc(ref(p))}</small></div><button class="main" id="cont">Читать</button></div></div>`:''}
   <h2>Планы чтения</h2><div class="rows">${PLANS.map((q,i)=>{const on=S.plans[q[0]],k=on?pday(q):0,end=on&&k>=q[3],m=on&&!end&&pnext(q);return `<div class="row"><div><b>${q[1]}</b><small>${end?'План пройден':on?`День ${k+1} из ${q[3]}: ${esc(chs(slice(q,k)))}`:q[2]}</small>${m&&m.v>1?`<small>Вы остановились: ${esc(ref(m))}</small>`:''}${on?`<div class="meter"><i style="width:${k/q[3]*100}%"></i></div>`:''}</div><button class="main" data-plan="${i}">${end?'Заново':on?'Читать':'Начать'}</button></div>`}).join('')}</div>`;
-  paint($('vd').firstChild,kindOf(x),x.c*31+x.v)}
+  paintV($('vd').firstChild,x,x.c*31+x.v)}
  if(tab=='topics'&&(!$('tops').firstChild||$('tops').dataset.w!=innerWidth)){$('tops').dataset.w=innerWidth;$('tops').innerHTML=TOPICS.map((t,i)=>`<button data-topic="${i}"><span class="pic" style="position:absolute"></span><span>${t[0]}</span></button>`).join('');[...$('tops').children].forEach((b,i)=>{b.firstChild.innerHTML=scene(TOPICS[i][1],i*77+5,430)})}
  if(tab=='mine'){const l=Object.values(L).sort((a,b)=>b.at-a.at),r=Object.keys(S.read).length;
   $('mine').innerHTML=`<h1>Моё</h1><div class="nums"><div><b>${streak()}</b>${pl(streak(),'день','дня','дней').replace(/^\d+ /,'')} подряд</div><div><b>${l.length}</b>${pl(l.length,'стих','стиха','стихов').replace(/^\d+ /,'')} в сохранённых</div><div><b>${r}</b>${pl(r,'глава','главы','глав').replace(/^\d+ /,'')} прочитано</div></div>
