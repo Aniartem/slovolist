@@ -345,7 +345,7 @@ async function run(){const me=A,x=me.x;A.ctl?.abort();const ctl=me.ctl=new Abort
 const FIRST='Разбор стиха';
 const keep=(x,t)=>{AC[key(x)]=t;const k=Object.keys(AC);if(k.length>60)delete AC[k[0]];LS.set('ai2',AC)};
 const chap=x=>CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div>`:'';
-const NT={},noteOf=x=>{const n=NT[x.b]?.[x.c+'-'+x.v];return n&&`## Простыми словами\n${n[0]}\n## Слово в оригинале\n${n[1]} (${n[2]}): ${n[3]}.`+(CHAP[x.b+'-'+x.c]?`\n## О чём эта глава\n${CHAP[x.b+'-'+x.c][0]}\n## К себе\n${CHAP[x.b+'-'+x.c][1]}`:'')};
+const NT={},noteOf=x=>{const n=NT[x.b]?.[x.c+'-'+x.v];return n&&`## Простыми словами\n${n[0]}`+(n[1]?`\n## Слово в оригинале\n${n[1]} (${n[2]}): ${n[3]}.`:'')+(CHAP[x.b+'-'+x.c]?`\n## О чём эта глава\n${CHAP[x.b+'-'+x.c][0]}\n## К себе\n${CHAP[x.b+'-'+x.c][1]}`:'')};
 async function sheet(study){const x=F.items[F.i];if(!x)return;
  if(study&&!STUDY[key(x)]&&NOTED.includes(x.b)&&!NT[x.b]){try{const r=await fetch(`notes/${x.b}.json`);if(r.ok)NT[x.b]=await r.json()}catch{}if(F.items[F.i]!=x||$('ai').open)return}
  if(!A.x||key(A.x)!=key(x)){A.ctl?.abort();A={x,log:[],ctl:null}}
