@@ -288,10 +288,16 @@ $('pk').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if(
 const norm=s=>s.toLowerCase().replace(/ё/g,'е'),nb=s=>norm(s).replace(/^(евангелие|послание|книга)\s+/,'').replace(/^([1-4])\s*-?\s*[яе]?\s+/,'$1').replace(/^([1-4])-[яе]\s*/,'$1').replace(/[\s.]/g,'');
 function findBook(q){q=nb(q);if(!q)return -1;const al={псалом:'Пс',псалмы:'Пс',псалма:'Пс',апокалипсис:'Откр',матфей:'Мф',марк:'Мк',лука:'Лк',иоанн:'Ин',матф:'Мф'}[q];if(al)return BOOKS.findIndex(b=>b[1]==al);
  let i=BOOKS.findIndex(b=>nb(b[1])==q);if(i<0)i=BOOKS.findIndex(b=>nb(b[0])==q);if(i<0&&q.length>2)i=BOOKS.findIndex(b=>nb(b[0]).startsWith(q)||nb(b[0]).replace(/^(от|к)/,'').startsWith(q));return i}
-function parseRef(q){const m=q.trim().match(/^(.*?[а-яё.])\s*(\d+)(?:\s*[:.,]\s*(\d+))?$/i);if(!m)return null;const b=findBook(m[1]),c=+m[2],v=+(m[3]||1);return b>=0&&v>=1&&v<=(BOOKS[b][4][c-1]||0)?{b,c,v}:null}
+const tidy=q=>q.trim().replace(/([а-яё.])\s+гл(?:ав[аеуы])?\.?\s*(?=\d)/i,'$1 ').replace(/[«»"()]/g,'').replace(/(\d)\s*(?:-?[яй]\s+)?гл(?:ав[аеуы])?\.?\s*,?\s*(?=\d)/i,'$1:').replace(/(\d)\s*(?:-?[яй]\s+)?(?:гл(?:ав[аеуы])?|ст(?:их[аи]?)?)\.?$/i,'$1');
+function parseRef(q){const m=tidy(q).match(/^(.*?[а-яё.])\s*(\d+)(?:(?:\s*[:.,;]\s*|\s+)(\d+))?$/i);if(!m)return null;const b=findBook(m[1]),c=+m[2],v=+(m[3]||1);return b>=0&&v>=1&&v<=(BOOKS[b][4][c-1]||0)?{b,c,v}:null}
 let sg=0;$('sf').onsubmit=async e=>{e.preventDefault();$('q').blur();const q=$('q').value.trim(),g=++sg,out=$('found');if(!q){out.innerHTML='';return}
  const r=parseRef(q);if(r)return open({t:'seq',b:r.b,c:r.c},r);
- const w=norm(q).split(/[^а-я]+/).filter(x=>x.length>1).map(x=>x.length>6?x.slice(0,-2):x.length>4?x.slice(0,-1):x);if(!w.length){out.innerHTML='<p class="soft">Введите слово или ссылку, например Ин 3:16.</p>';return}
+ const nm=tidy(q).match(/^(\d+)(?:\s*[:.,;]\s*|\s+)(\d+)$/);
+ if(nm){const c=+nm[1],v=+nm[2],to=[51,52,53,54,...BOOKS.keys()].filter((b,i,a)=>a.indexOf(b)==i&&v>=1&&v<=(BOOKS[b][4][c-1]||0));
+  if(!to.length){out.innerHTML=`<p class="soft">Стиха ${c}:${v} нет ни в одной книге.</p>`;return}
+  out.innerHTML='<p class="soft">Ищу во всех книгах…</p>';const got=(await Promise.all(to.map(b=>get(b,c,v).catch(()=>null)))).filter(Boolean);if(g!=sg)return;
+  out.innerHTML=`<p>${got.length?`Стих ${c}:${v} есть в разных книгах. Выберите нужную:`:'Не удалось загрузить. Проверьте интернет.'}</p>`+got.map(x=>row(x)).join('');return}
+ const w=norm(q).split(/[^а-я]+/).filter(x=>x.length>1).map(x=>x.length>6?x.slice(0,-2):x.length>4?x.slice(0,-1):x);if(!w.length){out.innerHTML='<p class="soft">Введите слово, ссылку (Матфея 19:24) или только цифры (19:24).</p>';return}
  const hit=[];let done=0,bad=0,next=0;out.innerHTML='<p class="soft"></p>';
  const work=async()=>{while(next<BOOKS.length&&g==sg){const b=next++;try{(await book(b)).forEach((ch,c)=>ch.forEach((t,v)=>{const s=norm(t);if(w.every(x=>s.includes(x)))hit.push({b,c:c+1,v:v+1,t})}))}catch{bad++}done++;if(g==sg)out.firstChild.textContent=`Просматриваю книги: ${done} из ${BOOKS.length}`}};
  await Promise.all([1,2,3,4,5,6].map(work));if(g!=sg)return;hit.sort((a,b)=>a.b-b.b||a.c-b.c||a.v-b.v);
