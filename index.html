@@ -26,7 +26,7 @@ h1,h2,h3,p{margin:0}h1{font:600 34px/1.08 Spectral,Georgia,serif}h2{font:600 23p
 #lenta{position:fixed;inset:0;background:#1a1440;color:#fff}
 #feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}#feed::-webkit-scrollbar{display:none}#feed:focus{outline:0}
 .slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#1a1440}
-.pic{position:absolute;inset:0}.pic svg,.pic img{display:block;width:100%;height:100%}.pic img{object-fit:cover;object-position:50% 100%}.art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0c08246b,#0c082447 45%,#0c082400 66%)}.wpic{display:block;width:calc(100% + 40px);height:210px;margin:-18px -20px 18px;object-fit:cover;object-position:50% 82%}
+.pic{position:absolute;inset:0}.pic svg,.pic img{display:block;width:100%;height:100%}.pic img{object-fit:cover;object-position:50% 100%}.art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0c08246b,#0c082447 45%,#0c082400 66%)}.art .k1{transform:scaleX(-1);object-position:33% 100%}.art .k2{transform:scale(1.42);transform-origin:32% 88%}.art .k3{transform:scaleX(-1);object-position:33% 100%;filter:hue-rotate(-14deg) saturate(1.15) brightness(.8)}.art .k4{transform:scale(1.36);transform-origin:64% 88%;filter:hue-rotate(12deg) brightness(.95)}.art .k5{filter:hue-rotate(14deg) saturate(.9) brightness(.8)}.wpic{display:block;width:calc(100% + 40px);height:210px;margin:-18px -20px 18px;object-fit:cover;object-position:50% 82%}
 .on .pic{animation:live 16s ease-out both}@keyframes live{to{transform:scale(1.07)}}
 .long .pic::after{content:"";position:absolute;inset:0;background:#0c082480}
 .text{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(var(--t) + 122px) max(24px,calc(50% - 330px)) calc(var(--nav) + 250px)}
@@ -158,7 +158,7 @@ const paint=(el,k,seed)=>{const r=el.getBoundingClientRect(),h=r.height||400,w=r
 // Своя иллюстрация к главе, если она уже нарисована (pics.js), иначе обычный пейзаж
 const picOf=(b,c,v)=>{const l=PICS[b+'-'+c];if(!l)return null;let n=l[0];for(const k of l)if(k<=v)n=k;return `pics/${b}-${c}-${n}.svg`};
 const paintV=(el,x,seed)=>{const u=picOf(x.b,x.c,x.v),old=()=>{el.classList.remove('art');paint(el,kindOf(x),seed)};if(!u)return old();
- el.classList.add('art');el.innerHTML='<img alt="">';const i=el.firstChild;i.onerror=old;i.src=u};
+ el.classList.add('art');el.innerHTML='<img alt="">';const i=el.firstChild;i.className='k'+(x.v-u.match(/(\d+)\.svg/)[1])%6;i.onerror=old;i.src=u};
 
 /* ---------- Текст Библии ---------- */
 const cache={};

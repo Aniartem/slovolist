@@ -19,12 +19,15 @@ def load():
 if __name__=='__main__':
   o=load();cmd=sys.argv[1] if len(sys.argv)>1 else 'build'
   if cmd=='next':
-    left=int(sys.argv[2]) if len(sys.argv)>2 else 30;have=N.chap()[3];part=sys.argv[3].upper() if len(sys.argv)>3 else '';done={k[:2] for k in o}
+    left=int(sys.argv[2]) if len(sys.argv)>2 else 30;have=N.chap()[3];part=sys.argv[3].upper() if len(sys.argv)>3 else '';need=lambda i,c:min(4,-(-len(N.bible(N.sh[i])[c-1])//10));got={}
+    for k in sorted(o):got.setdefault(k[:2],[]).append(k[2])
+    if part=='СЧЁТ':
+      a=sum(need(i,c) for i,b in enumerate(N.sh) for c in range(1,len(N.bible(b))+1));sys.exit(f'Картинок {len(o)} из примерно {a}')
     for i,b in enumerate(N.sh):
       for c in range(1,len(N.bible(b))+1):
-        if (i,c) in done or part=='ВЗ' and i>=51 or part=='НЗ' and i<51:continue
+        if len(got.get((i,c),[]))>=need(i,c) or part=='ВЗ' and i>=51 or part=='НЗ' and i<51:continue
         if left<=0:sys.exit()
-        a=have.get(f'{i}-{c}');print(f'{b} {c} (файл tools/art/{i}-*.py):',a[0] if a else 'пояснения нет, прочитай data/%d.json, глава %d'%(i,c));left-=1
+        h=got.get((i,c),[]);m=need(i,c)-len(h);a=have.get(f'{i}-{c}');print(f'{b} {c}: нарисовать {m}'+(f', уже есть с стихов {h}' if h else '')+f', всего стихов {len(N.bible(b)[c-1])} (файл tools/art/{i}-*.py):',a[0] if a else 'пояснения нет, прочитай data/%d.json, глава %d'%(i,c));left-=m
     sys.exit()
   os.makedirs(R+'/pics',exist_ok=True);T={}
   for (b,c,v),(alt,s) in sorted(o.items()):
