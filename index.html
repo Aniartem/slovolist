@@ -35,7 +35,7 @@ h1,h2,h3,p{margin:0}h1{font:600 34px/1.08 Spectral,Georgia,serif}h2{font:600 23p
 .verse{font:500 clamp(25px,7.2vw,40px)/1.3 Spectral,Georgia,serif;text-wrap:pretty;text-shadow:0 1px 14px #0c082466}
 .m .verse{font-size:clamp(22px,6vw,33px)}.long .verse{font-size:clamp(19px,5vw,25px);line-height:1.36}.xl .verse{font-size:17px}
 .verse::first-letter{font-family:"Ruslan Display",Spectral,serif;font-size:2.35em;line-height:.7;color:var(--cap);font-weight:400}
-.ref{margin-top:14px;font-weight:500;font-size:16px}.chap{font-weight:600;font-size:15px;margin-bottom:10px;color:var(--cap)}
+.ref{margin-top:14px;font-weight:500;font-size:16px}.whole{margin-top:10px;background:#0c082470;color:#fff;border-radius:22px;padding:0 16px;font-size:15px;font-weight:600}.chap{font-weight:600;font-size:15px;margin-bottom:10px;color:var(--cap)}
 #top{position:absolute;inset:0 0 auto;padding:calc(var(--t) + 10px) 14px 0;pointer-events:none}#top button{pointer-events:auto}
 #prog{height:3px;background:#ffffff40;border-radius:3px;overflow:hidden}#prog i{display:block;height:100%;background:#fff;width:0;transition:width .25s}
 .bar{display:flex;align-items:center;gap:18px;margin-top:4px}.bar button{color:#ffffffc4;font-weight:600;font-size:16px;white-space:nowrap}.bar [aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px #fff}
@@ -94,6 +94,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(680px,
 .me{margin:22px 0 0 18%;background:var(--deep);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 20px 10px;scrollbar-width:none}.chips button{flex:none;border:1px solid var(--line);border-radius:22px;padding:0 14px;font-size:15px}
 #af button{flex:none}#af{display:flex;gap:8px;padding:0 20px calc(12px + var(--b))}
+.vs{display:block;width:100%;text-align:left;font:400 19px/1.55 Spectral,serif;padding:5px 10px;border-radius:12px}.vs b{font:600 13px/1 'Golos Text',sans-serif;color:var(--red);margin-right:7px;vertical-align:3px}.vs.now{background:var(--card);box-shadow:inset 3px 0 var(--red)}#wb .sec{margin:0 10px 18px}.ways{display:flex;justify-content:space-between;gap:10px;margin:24px 10px 0}
 .warn{font-size:14px;color:var(--soft);margin-top:24px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.grid button{background:var(--card);border-radius:12px}.grid .r{background:var(--deep);color:#fff}
 /* Гость без нейросети: остаются готовые разборы */
@@ -101,6 +102,7 @@ dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(680px,
 #toast{position:fixed;left:50%;bottom:calc(var(--nav) + 18px);transform:translateX(-50%);background:#fff;color:#1b1538;border-radius:22px;padding:10px 18px;font-weight:500;box-shadow:0 4px 22px #0c082455;width:max-content;max-width:88vw}
 </style>
 <dialog id="ai" aria-labelledby="ait"><div class="dh"><h2 id="ait"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="aib"></div><div class="chips" id="chips"></div><form id="af"><input id="aq" autocomplete="off" maxlength="500" aria-label="Вопрос о стихе" placeholder="Спросите о стихе"><button class="main" id="ag">Спросить</button></form></dialog>
+<dialog id="whole" aria-labelledby="wt"><div class="dh"><h2 id="wt"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="wb"></div></dialog>
 <dialog id="pick" aria-labelledby="pt"><div class="dh"><button id="pb" aria-label="Назад">‹</button><h2 id="pt"></h2><button data-x aria-label="Закрыть">×</button></div><div class="db" id="pk"></div></dialog>
 <div id="toast" role="status" hidden></div>
 
@@ -196,6 +198,14 @@ async function open(src,at){
  if(g!=gen||!items.length)return;
  F={src,items,i:-1};go('lenta');feed.innerHTML=items.map(()=>'<section class="slide"></section>').join('');
  const i=at?Math.max(0,items.findIndex(x=>key(x)==key(at))):0;feed.scrollTop=i*feed.clientHeight;show(i)}
+let W=null;
+async function whole(b,c,v){let vs;try{vs=await chapter(b,c)}catch{return toast('Не удалось загрузить главу. Проверьте интернет.')}
+ const n=BOOKS[b][4].length,ab=CHAP[b+'-'+c],w=$('wb'),way=(k,t)=>`<button class="main" data-ch="${b}-${k}-0">${t}</button>`;W=b+'-'+c;
+ $('wt').textContent=ref({b,c,v:1}).replace(/:1$/,'');
+ w.innerHTML=(ab?`<div class="sec"><h3>О чём эта глава</h3><p>${esc(ab[0])}</p></div>`:'')+vs.map(x=>`<button class="vs${x.v==v?' now':''}" data-go="${key(x)}"><b>${x.v}</b>${esc(x.t)}</button>`).join('')+`<div class="ways">${c>1?way(c-1,'Глава '+(c-1)):'<span></span>'}${c<n?way(c+1,'Глава '+(c+1)):''}</div>`;
+ if(!$('whole').open)$('whole').showModal();
+ const now=w.querySelector('.now');w.scrollTop=now?now.offsetTop-w.offsetTop-w.clientHeight/3:0}
+$('wb').onscroll=()=>{const w=$('wb');if(W&&w.scrollTop>40&&w.scrollHeight-w.scrollTop-w.clientHeight<60&&!S.read[W]){S.read[W]=1;save()}};
 async function more(){
  if(busy||F.i<F.items.length-4)return;busy=true;const g=gen;
  try{let add=[];const l=F.items.at(-1);
@@ -205,7 +215,7 @@ async function more(){
  }catch{}busy=false}
 function fill(i){const el=feed.children[i],x=F.items[i];if(!el||!x||el.firstChild)return;const n=x.t.length,k=kindOf(x);
  el.className='slide'+(n>210?' long':n>110?' m':'')+(n>430?' xl':'');el.style.setProperty('--cap',PAL[k][6]);
- el.innerHTML=`<div class="pic"></div><div class="text${n>430?' over':''}"><div>${F.src.t=='seq'&&x.v==1?`<p class="chap">${esc(name(x.b))}, глава ${x.c}</p>`:''}<p class="verse">${esc(x.t)}</p><p class="ref">${esc(ref(x))}</p></div></div>`;
+ el.innerHTML=`<div class="pic"></div><div class="text${n>430?' over':''}"><div>${F.src.t=='seq'&&x.v==1?`<p class="chap">${esc(name(x.b))}, глава ${x.c}</p>`:''}<p class="verse">${esc(x.t)}</p><p class="ref">${esc(ref(x))}</p><button class="whole" data-ch="${key(x)}">Глава целиком</button></div></div>`;
  paint(el.firstChild,k,x.b*10007+x.c*101+x.v)}
 function show(i){if(i==F.i||!F.items[i])return;const old=F.i;F.i=i;
  for(let k=i-1;k<=i+2;k++)fill(k);
@@ -267,7 +277,8 @@ function go(t){tab=t;for(const k in ICON){$(k).hidden=k!=t;const b=document.quer
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.tab){$('ai').close();go(d.tab)}
  else if('x'in d)b.closest('dialog').close();
- else if(d.go){const[B,c,v]=d.go.split('-').map(Number);$('ai').close();open({t:'seq',b:B,c},{b:B,c,v})}
+ else if(d.go){const[B,c,v]=d.go.split('-').map(Number);$('ai').close();$('whole').close();open({t:'seq',b:B,c},{b:B,c,v})}
+ else if(d.ch){const[B,c,v]=d.ch.split('-').map(Number);whole(B,c,v)}
  else if(d.topic){const t=TOPICS[d.topic];open({t:'list',name:t[0],items:t[2].map(([b,c,v,t])=>({b,c,v,t}))})}
  else if(d.plan){const p=PLANS[d.plan];if(pday(p)>=p[3])for(const x of p[4])delete S.read[x.join('-')];S.plans[p[0]]??=iso();save();const x=slice(p,pday(p)).find(x=>!S.read[x.join('-')]);open({t:'seq',b:x[0],c:x[1]})}
  else if(b.id=='shr'){const u=location.href.split('#')[0];try{navigator.share?await navigator.share({title:'Словолист',url:u}):(await navigator.clipboard.writeText(u),toast('Ссылка скопирована'))}catch(e){if(e.name!='AbortError')toast(u)}}
@@ -321,7 +332,7 @@ function sections(t){return t.split(/^#+\s*/m).filter(s=>s.trim()).map((s,i)=>{c
  return `<div class="sec">${h?`<h3>${esc(h)}</h3>`:''}${block(body)}</div>`}).join('')}
 async function verses(root){for(const b of root.querySelectorAll('[data-t]')){const[B,c,v]=b.dataset.t.split('-').map(Number);try{const x=await get(B,c,v);x?b.querySelector('span').textContent=x.t:b.remove()}catch{}}}
 function drawAI(live){const x=A.x,near=$('aib').scrollHeight-$('aib').scrollTop-$('aib').clientHeight<90;
- $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+A.log.map(m=>m.me?`<p class="me">${esc(m.me)}</p>`:m.err?`<div class="sec"><p>${esc(m.err)}</p><button class="main" id="again" style="margin-top:10px">Повторить</button></div>${A.log.length==2?chap(x):''}`:sections(m.ai)).join('')+(live&&!A.log.at(-1)?.ai?'<p class="soft" style="margin-top:20px">Читаю стих и думаю над ответом…</p>':'')+(!live&&A.log.length?'<p class="warn">Пояснение может быть неточным.'+(A.log.some(m=>/^## Рядом/m.test(m.ai||''))?' Стихи в разделе «Рядом по смыслу» взяты из самой Библии.':'')+(A.log.some(m=>/^## Слово/m.test(m.ai||''))&&noteOf(x)&&!STUDY[key(x)]?' Слово сверено с греческим или еврейским текстом.':'')+'</p>':'');
+ $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote><button class="main" data-ch="${key(x)}">Читать главу целиком</button>`+A.log.map(m=>m.me?`<p class="me">${esc(m.me)}</p>`:m.err?`<div class="sec"><p>${esc(m.err)}</p><button class="main" id="again" style="margin-top:10px">Повторить</button></div>${A.log.length==2?chap(x):''}`:sections(m.ai)).join('')+(live&&!A.log.at(-1)?.ai?'<p class="soft" style="margin-top:20px">Читаю стих и думаю над ответом…</p>':'')+(!live&&A.log.length?'<p class="warn">Пояснение может быть неточным.'+(A.log.some(m=>/^## Рядом/m.test(m.ai||''))?' Стихи в разделе «Рядом по смыслу» взяты из самой Библии.':'')+(A.log.some(m=>/^## Слово/m.test(m.ai||''))&&noteOf(x)&&!STUDY[key(x)]?' Слово сверено с греческим или еврейским текстом.':'')+'</p>':'');
  if($('again'))$('again').onclick=()=>{A.log.pop();run()};
  $('ag').disabled=!!live;$('chips').hidden=!!live;if(!live)verses($('aib'));else if(near&&A.log.length>2)$('aib').scrollTop=1e6}
 const FULL=`Разбери стих. Ответь строго этими разделами, каждый заголовок с новой строки:
@@ -358,7 +369,7 @@ async function sheet(study){const x=F.items[F.i];if(!x)return;
  $('ai').showModal();
  if(study&&noai&&!STUDY[key(x)]&&!noteOf(x)){
   const d=k=>{const[,c,v]=k.split('-').map(Number);return Math.abs(c-x.c)*1000+Math.abs(v-x.v)},near=Object.keys(STUDY).filter(k=>k.startsWith(x.b+'-')).sort((a,b)=>d(a)-d(b)).slice(0,3);
-  $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote>`+(CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div><div class="sec"><h3>К себе</h3>${block(CHAP[x.b+'-'+x.c][1])}</div><p class="warn">Это пояснение ко всей главе, отдельного разбора стиха пока нет.</p>`:'<p>Разбор этого стиха ещё не готов. Мы добавляем их постепенно.</p>')+(near.length?`<div class="sec"><h3>В этой книге уже разобраны</h3>${near.map(k=>{const[b,c,v]=k.split('-').map(Number);return `<button class="xr" data-go="${k}" data-t="${k}"><b>${esc(ref({b,c,v}))}</b><span></span></button>`}).join('')}</div>`:'')+'<button class="main" data-tab="topics" style="margin-top:20px">Все темы с разборами</button>';
+  $('ait').textContent=ref(x);$('aib').innerHTML=`<blockquote>${esc(x.t)}</blockquote><button class="main" data-ch="${key(x)}">Читать главу целиком</button>`+(CHAP[x.b+'-'+x.c]?`<div class="sec"><h3>О чём эта глава</h3>${block(CHAP[x.b+'-'+x.c][0])}</div><div class="sec"><h3>К себе</h3>${block(CHAP[x.b+'-'+x.c][1])}</div><p class="warn">Это пояснение ко всей главе, отдельного разбора стиха пока нет.</p>`:'<p>Разбор этого стиха ещё не готов. Мы добавляем их постепенно.</p>')+(near.length?`<div class="sec"><h3>В этой книге уже разобраны</h3>${near.map(k=>{const[b,c,v]=k.split('-').map(Number);return `<button class="xr" data-go="${k}" data-t="${k}"><b>${esc(ref({b,c,v}))}</b><span></span></button>`}).join('')}</div>`:'')+'<button class="main" data-tab="topics" style="margin-top:20px">Все темы с разборами</button>';
   verses($('aib'))}
  else if(study&&!A.log.some(m=>m.me==FIRST)){A.log.push({me:FIRST});const own=STUDY[key(x)]||AC[key(x)],got=own?own+ctxOf(x):noteOf(x);if(got&&A.log.length==1){A.log.push({ai:got});drawAI()}else run()}else if(!$('ag').disabled||!A.log.length)drawAI();
  $('aib').scrollTop=0;if(!study)$('aq').focus()}
