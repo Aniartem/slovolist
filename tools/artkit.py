@@ -270,3 +270,24 @@ def nest(x,y,s,c='#8a5f38',n=3):  # гнездо с птенцами, y низ �
   r=C.r;o=''.join(g(a,-34,1,E(0,-6,12,16,'#b98a68')+O(0,-24,11,'#c99a74')+P('M-8 -30L-2 -50L4 -32Z','#f0a83a')+P('M2 -31L12 -47L10 -28Z','#f0a83a')+P('M-3 -33L3 -42L6 -31Z','#d8493a')+O(-6,-24,2,'#1d1410')) for a in [(k-(n-1)/2)*28 for k in range(n)])
   return g(x,y,s/100,E(0,-34,54,10,dark(c,.45))+o+P('M-60 -36Q0 -22 60 -36Q50 0 0 0T-60 -36Z',c)+L(''.join(f'M{F(a)} {F(-26+abs(a)*-.08+r.uniform(-4,14))}q{F(r.uniform(8,18))} {F(r.uniform(-2,8))} {F(r.uniform(20,32))} {F(r.uniform(-6,4))}' for a in range(-52,30,6)),light(c,.25),2)+L(''.join(f'M{F(a)} {F(-28+abs(a)*-.08+r.uniform(0,14))}q{F(r.uniform(8,14))} {F(r.uniform(2,8))} {F(r.uniform(16,24))} 0' for a in range(-48,28,8)),dark(c,.3),2))
 def moth(x,y,s,c='#d9cbb0',rot=0):return g(x,y,s/100,P('M0 -6Q-40 -50 -52 -20Q-54 6 -4 6ZM0 -6Q40 -50 52 -20Q54 6 4 6Z',c)+P('M-3 4Q-34 8 -30 28Q-14 36 0 8ZM3 4Q34 8 30 28Q14 36 0 8Z',dark(c,.15))+E(0,4,5,18,dark(c,.5))+O(-28,-16,5,dark(c,.35))+O(28,-16,5,dark(c,.35)),0,rot)
+def pylon(x,y,w,h,c='#d9b27a',inside='#3a2440'):  # ворота египетского дворца: две башни и проход
+  t=lambda a,b:P(f'M{F(a)} {y}L{F(a+w*.045)} {F(y-h)}H{F(b-w*.045)}L{F(b)} {y}Z',c)+P(f'M{F(b-w*.12)} {y}L{F(b-w*.135)} {F(y-h)}H{F(b-w*.045)}L{F(b)} {y}Z',dark(c,.2))+B(a+w*.03,y-h-9,b-a-w*.06,10,light(c,.25))+B(a+w*.05,y-h*.8,b-a-w*.19,5,'#3f8a90')+B(a+w*.05,y-h*.74,b-a-w*.19,5,'#b5533c')
+  return B(x-w*.14,y-h*.66,w*.28,h*.66,dark(c,.12))+B(x-w*.16,y-h*.7,w*.32,9,light(c,.25))+B(x-w*.085,y-h*.52,w*.17,h*.52,inside)+t(x-w*.5,x-w*.1)+t(x+w*.1,x+w*.5)+''.join(L(f'M{F(a)} {y}V{F(y-h*1.28)}','#6b4429',4)+P(f'M{F(a)} {F(y-h*1.28)}q14 -6 30 4q-14 8 -30 10Z',k) for a,k in[(x-w*.13,'#b5533c'),(x+w*.13,'#3f8a90')])
+def torch(x,y,s,rot=0):  # факел, y низ рукояти
+  a=math.radians(rot);return g(x,y,s/100,L('M0 0V-60','#5a3a22',8)+P('M-9 -58H9L6 -74H-6Z','#3a2418'),0,rot)+fire_(x+math.sin(a)*s*.68,y-math.cos(a)*s*.68,s*.5)
+def bed(x,y,w,c='#7a4e2c',cloth='#e6d8bd'):  # низкая кровать, изголовье слева; лежать и сидеть на y-26
+  return B(x-w/2,y-52,8,52,dark(c,.15))+B(x+w/2-8,y-34,8,34,dark(c,.15))+B(x-w/2,y-18,w,9,c)+P(f'M{x-w/2+8} {y-18}V{y-24}Q{x} {y-32} {x+w/2-8} {y-24}V{y-18}Z',cloth)+E(x-w/2+24,y-29,17,7,light(cloth,.4))
+def matroll(x,y,s,rot=0,c='#c9a566'):  # свёрнутая постель, центр в x,y
+  return g(x,y,s/100,B(-50,-13,100,26,c,'rx="12"')+E(50,0,7,13,dark(c,.25))+E(50,0,3,6,light(c,.2))+L('M-26 -13V13M22 -13V13','#7a4a2c',5)+L('M-44 -4H44M-44 5H44',dark(c,.18),1.6),0,rot)
+def centurion(x,y,s,flip=0):  # сотник без оружия, шлем под рукой
+  return g(x,y,s/100,P('M-24 0Q-22 -50 -8 -77Q0 -82 10 -76L16 0Z','#a5322e'),flip)+person(x,y,s,'#8f5f3c',None,'pray',flip,belt='#3a2418')+g(x,y,s/100,P('M-9 -76Q0 -70 10 -76L12 -50Q0 -44 -11 -50Z','#b9a27a')+L('M-9 -62Q0 -57 11 -62','#7d6844',2)+P('M-9 -77Q-24 -54 -23 -2L-10 0Q-12 -40 -4 -74Z','#a5322e')+P('M-25 -30Q-26 -46 -12 -46Q1 -46 1 -30L-3 -26H-21Z','#c4bda9')+P('M-31 -44Q-12 -66 7 -44L2 -41Q-12 -53 -26 -41Z','#c9413a'),flip)
+def bricks(x,y,s,c='#b5653f',n=4):  # стопка кирпичей
+  o='';w=s/n
+  for r in range(3):
+    for i in range(n-r):o+=B(x-s/2+i*w+r*w/2+1,y-(r+1)*w*.55+1,w-2,w*.55-2,mix(c,'#ffffff',R(0,.16)))
+  return o
+def booth(x,y,w,h,c1='#b5493c',c2='#efe0c0',wood='#6b4429'):  # навес с полосатой тканью
+  o=B(x-w/2,y-h,6,h,wood)+B(x+w/2-6,y-h,6,h,dark(wood,.2));n=8;k=(w+24)/n
+  return o+''.join(P(f'M{F(x-w/2+8+i*(w-16)/n)} {F(y-h-26)}H{F(x-w/2+8+(i+1)*(w-16)/n)}L{F(x-w/2-12+(i+1)*k)} {F(y-h+6)}a{F(k/2)} 9 0 0 1 {F(-k)} 0Z',c1 if i%2 else c2) for i in range(n))
+def scales(x,y,s,c='#d9b45a'):  # весы
+  return g(x,y,s/60,L('M0 0V-54M-24 -46Q0 -56 24 -46',c,3.5)+P('M-12 0H12L6 -7H-6Z',c)+L('M-24 -46L-33 -22M-24 -46L-15 -22M24 -46L15 -22M24 -46L33 -22',c,1.4)+P('M-35 -22H-13Q-24 -10 -35 -22ZM13 -22H35Q24 -10 13 -22Z',c))
