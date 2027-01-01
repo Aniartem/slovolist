@@ -306,3 +306,26 @@ def great_fish(x,y,s,c='#2c5a72',belly='#ffd9a0'):  # большая рыба, �
 def seaweed(x,y,h,c='#1f6a5c'):return ''.join(L(f'M{x+k*9} {y}q{-10+k*3} {-h*.25*(1+k*.1):.0f} 0 {-h*.45:.0f}t{k*3} {-h*.4*(1-abs(k)*.2):.0f}',c if k%2 else light(c,.12),6) for k in(-1,0,1))
 def grate(x,y,w,h,c='#15131c'):  # решётка в арке, x середина
   return L(''.join(f'M{F(x-w/2+w*i/5)} {y}V{F(y-h+(w*.5-math.sqrt(max(0,(w/2)**2-(w/2-w*i/5)**2))))}' for i in range(1,5))+''.join(f'M{F(x-w/2)} {F(y-h*k)}H{F(x+w/2)}' for k in(.22,.5,.76)),c,4)
+def plume(x,y,h,w,c='#3a3038',op=.9,lean=40):  # густой столб дыма, расширяется и тает кверху
+  i,m=uid(),uid();p=[(x+lean*t*t+math.sin(k*1.9)*w*.3,y-h*t,w*(.35+.8*t)) for k in range(20) for t in[k/19]]
+  return f'<defs><linearGradient id="{i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="{y-h-w}" y2="{y}"><stop offset="0" stop-color="{light(c,.3)}" stop-opacity="0"/><stop offset=".5" stop-color="{light(c,.1)}" stop-opacity="{op*.75:.2f}"/><stop offset="1" stop-color="{c}" stop-opacity="{op}"/></linearGradient><mask id="{m}">'+''.join(O(a,b,r,'#fff') for a,b,r in p)+f'</mask></defs><rect width="800" height="800" fill="url(#{i})" mask="url(#{m})"/>'+''.join(O(a-r*.25,b-r*.2,r*.55,light(c,.35),f'opacity="{.22*(1-k/20):.2f}"') for k,(a,b,r) in enumerate(p) if k%3==1)
+def salt_pillar(x,y,s,c='#f2ece2',flip=0):  # соляной столп, очертания человека в покрывале
+  return g(x,y,s/100,P('M-26 0L-22 -8L-18 -12Q-20 -50 -13 -74Q-13 -98 2 -100Q16 -98 13 -78L16 -60Q20 -30 18 -12L24 -6L28 0Z',c)+P('M2 -100Q16 -98 13 -78L16 -60Q20 -30 18 -12L24 -6L28 0H8Q12 -50 2 -100Z',dark(c,.2))+L('M-12 -58L-2 -52M-14 -34L0 -28M-15 -18L-4 -14',dark(c,.16),2.5),flip)
+def waterskin(x,y,s,c='#8a5a38',rot=0):  # кожаный мех с водой, центр в x,y
+  return g(x,y,s/100,P('M-34 -44L-24 -50Q-16 -34 2 -34Q42 -30 44 8Q40 44 4 44Q-34 40 -32 0Q-30 -24 -34 -44Z',c)+P('M44 8Q40 44 4 44Q-20 42 -28 22Q10 30 44 8Z',dark(c,.25))+L('M-38 -38L-22 -44','#d9c19a',6)+L('M-26 -40Q20 -76 42 -6','#4a2c1a',4),0,rot)
+def spade(x,y,s,rot=0):return g(x,y,s/100,L('M0 -28V-98M-9 -98H9','#7a4e2c',6)+P('M-15 -34H15V-12Q12 -2 0 2Q-12 -2 -15 -12Z','#a7afbd')+P('M0 -34H15V-12Q12 -2 0 2Z','#7f8896'),0,rot)
+def reed(x,y,s,c='#7f9a5c',broken=0,head='#7a4a2c',lean=6):  # камыш; broken: стебель надломлен, верх поник
+  if not broken:return g(x,y,s/100,L(f'M0 0Q{lean*.3} -50 {lean} -84',c,2.6)+L(f'M{lean*.98} -80L{lean*1.2} -97',head,6)+L(f'M0 0Q-5 -34 -16 -56M0 0Q5 -26 15 -44',dark(c,.1),3))
+  return g(x,y,s/100,L('M0 0Q1 -34 0 -62',c,3.4)+L('M0 -62L5 -58L26 -38',c,3.2)+L('M0 -62l-3 -4M1 -61l1 -6M3 -60l4 -4',light(c,.45),1.4)+L('M25 -39L37 -25',head,7)+L('M0 0Q-5 -30 -20 -46M0 0Q6 -18 20 -26',dark(c,.1),3.4))
+def mustard(x,y,s,c='#6f9a3f',trunk='#5a3d24',fl='#f6d23f'):  # горчичное дерево: широкая крона в жёлтых цветах
+  r=C.r;cr=[(-52,-52,17),(-34,-68,21),(-10,-80,24),(18,-82,22),(40,-68,21),(56,-50,16),(-18,-58,20),(14,-58,22),(36,-50,16),(-38,-50,15)]
+  o=P('M-7 0Q-3 -18 -6 -32L-34 -52L-30 -55L-5 -40L-3 -60H3L4 -40L32 -56L36 -52L6 -30Q4 -14 8 0Z',trunk)+''.join(O(a,b,k,c) for a,b,k in cr)+''.join(O(a-4,b-6,k*.55,light(c,.14)) for a,b,k in cr[:6])
+  for a,b,k in cr:
+    for _ in range(16):t,q=r.uniform(0,6.28),r.uniform(.1,1)*k;o+=O(a+q*math.cos(t),b+q*math.sin(t),r.uniform(.45,.95),fl if r.random()>.3 else light(fl,.5))
+  return g(x,y,s/100,o)
+def sprouts(y,c='#7fb05a',n=40,x0=0,x1=W,h=(7,14)):  # всходы
+  d=''
+  for _ in range(n):x,k=R(x0,x1),R(*h);d+=f'M{F(x)} {F(y)}v{F(-k*.6)}q{F(-k*.3)} {F(-k*.4)} {F(-k*.6)} {F(-k*.4)}M{F(x)} {F(y-k*.6)}q{F(k*.3)} {F(-k*.4)} {F(k*.6)} {F(-k*.5)}'
+  return L(d,c,2)
+def throne(x,y,s,c='#7a3f2c',gold='#d9b45a'):  # спинка трона, сиденье на высоте s*.3; сидящего рисовать поверх
+  return g(x,y,s/100,P('M-30 0V-100Q-30 -128 0 -132Q30 -128 30 -100V0Z',gold)+P('M-24 -4V-98Q-24 -120 0 -124Q24 -120 24 -98V-4Z',c)+O(0,-134,6,gold)+O(-30,-108,5,gold)+O(30,-108,5,gold)+B(-36,-30,72,30,dark(c,.3))+B(-38,-34,76,6,gold))
